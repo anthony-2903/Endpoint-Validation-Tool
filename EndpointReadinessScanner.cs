@@ -1,4 +1,4 @@
-// Endpoint Readiness Scanner v1.5.0. Native .NET Framework Windows Forms application.
+// Endpoint Readiness Scanner v1.5.1. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -208,7 +208,7 @@ namespace EndpointReadinessScanner {
   }
 
   public class ScannerForm : Form {
-    private const string Version = "1.5.0";
+    private const string Version = "1.5.1";
 
     // Estado de la ejecución.
     private string root;
@@ -225,7 +225,7 @@ namespace EndpointReadinessScanner {
     private readonly SplitContainer body = new SplitContainer();
     private readonly Panel bottom = new Panel();
     private readonly FlowLayoutPanel grid = new FlowLayoutPanel();
-    private readonly TextBox details = new TextBox();
+    private readonly ControlDetailsView details = new ControlDetailsView();
     private readonly PercentageProgressBar progressBar = new PercentageProgressBar();
     private readonly Label progressText = new Label();
     private readonly Label loadingBadge = new Label();
@@ -337,13 +337,7 @@ namespace EndpointReadinessScanner {
 
       var detailsPanel = new RoundedPanel { Dock = DockStyle.Fill, BackColor = Color.White, CornerRadius = 10, BorderColor = Color.FromArgb(226, 232, 240) };
       details.Dock = DockStyle.Fill;
-      details.Multiline = true;
-      details.ReadOnly = true;
-      details.ScrollBars = ScrollBars.Vertical;
-      details.BorderStyle = BorderStyle.None;
       details.BackColor = Color.White;
-      details.Font = new Font("Consolas", 9.5f);
-      details.Padding = new Padding(12);
       detailsPanel.Controls.Add(details);
       detailsPanel.Controls.Add(new Label { Text = "EXPEDIENTE DETALLADO DEL CONTROL SELECCIONADO", Dock = DockStyle.Top, Height = 32, Padding = new Padding(12, 8, 0, 0), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = Color.FromArgb(30, 41, 59), BackColor = Color.FromArgb(248, 250, 252) });
       body.Panel2.Controls.Add(detailsPanel);
@@ -715,14 +709,7 @@ namespace EndpointReadinessScanner {
 
     void ShowDetails() {
       if (selectedIndex < 0 || selectedIndex >= results.Count) return;
-      var r = results[selectedIndex];
-      details.Text = "CONTROL: " + r.Name.ToUpper() + "\r\n" +
-                     "--------------------------------------------------\r\n" +
-                     "ESTADO EVALUADO: " + r.Status + "\r\n\r\n" +
-                     "[+] REQUISITO ESPERADO:\r\n" + r.Expected + "\r\n\r\n" +
-                     "[+] VALORES DETECTADOS:\r\n" + r.Detected + "\r\n\r\n" +
-                     "[!] PROBLEMAS O DESVIACIONES:\r\n" + (string.IsNullOrWhiteSpace(r.Problem) ? "Ninguno (Conforme)" : r.Problem) + "\r\n\r\n" +
-                     "[>] ACCIÓN RECOMENDADA:\r\n" + (string.IsNullOrWhiteSpace(r.Action) ? "Ninguna acción requerida." : r.Action);
+      details.SetResult(results[selectedIndex]);
     }
 
     void SetFinal(string text, Color color) { finalLabel.Text = text; finalLabel.ForeColor = color; }
@@ -994,24 +981,19 @@ namespace EndpointReadinessScanner {
         d.Add("• HP Insight: No aplica (Equipo " + (device.Manufacturer ?? "No HP") + ")");
       }
 
-      // 9. Antivirus Activo
-      string avInfo = GetActiveAntivirusInfo();
-      d.Add("• Antivirus: " + avInfo);
-      if (avInfo.Contains("NO DETECTADO") || avInfo.Contains("INACTIVO")) {
-        p.Add("Antivirus: No se detectó un antivirus activo en el equipo");
-      }
-
-      // 10. Firewall Activo
-      string fwInfo = GetActiveFirewallInfo();
-      d.Add("• Firewall: " + fwInfo);
-      if (fwInfo.Contains("DESACTIVADO") || fwInfo.Contains("INACTIVO")) {
-        p.Add("Firewall: El firewall del sistema está desactivado");
-      }
-
-      string detected = string.Join("\r\n", d);
-      return p.Any()
-        ? Result("Agentes de seguridad", "FALLA", "Agentes de seguridad y protección instalados y activos", detected, string.Join("\r\n", p), "Instale e inicie los agentes de seguridad requeridos.")
-        : Result("Agentes de seguridad", "OK", "Agentes de seguridad y protección instalados y activos", detected, "", "");
+      // 9 y 10. Estados explícitos; nunca inferir protección de un servicio iniciado.
+      bool agentFailure = p.Any();
+      ProtectionCheck av = NativeSecurityChecks.ReadAntivirus();
+      ProtectionCheck fw = GetActiveFirewallInfo();
+      d.Add("Antivirus: " + av.Details);
+      d.Add("Firewall: " + fw.Details);
+      if (av.Status != "OK") p.Add("Antivirus: " + av.Details);
+      if (fw.Status != "OK") p.Add("Firewall: " + fw.Details);
+      bool knownFailure = agentFailure || av.Status == "FALLA" || fw.Status == "FALLA";
+      string status = knownFailure ? "FALLA" : p.Any() ? "NO EVALUADO" : "OK";
+      return Result("Agentes de seguridad", status, "Agentes de seguridad y protección instalados y activos",
+        string.Join("\r\n", d), string.Join("\r\n", p),
+        status == "OK" ? "" : "Revise los agentes requeridos, el Centro de seguridad y los perfiles de firewall en uso; vuelva a validar.");
     }
 
     static string CheckServicesStatus(string[] serviceNames) {
@@ -1028,57 +1010,24 @@ namespace EndpointReadinessScanner {
       return "No instalado como servicio";
     }
 
-    static string GetActiveAntivirusInfo() {
-      var avList = new List<string>();
+    static ProtectionCheck GetActiveFirewallInfo() {
+      object policy = null;
       try {
-        using (var s = new ManagementObjectSearcher(@"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct")) {
-          foreach (ManagementObject o in s.Get()) {
-            string name = ("" + o["displayName"]).Trim();
-            int state = 0;
-            if (o["productState"] != null) int.TryParse("" + o["productState"], out state);
-            bool isEnabled = (state & 0x1000) != 0 || (state & 0x0100) != 0 || state == 397568 || state == 266240 || state == 393216;
-            avList.Add(name + (isEnabled ? " (ACTIVO)" : " (DESACTIVADO)"));
-          }
-        }
-      } catch { }
-
-      if (avList.Count > 0) return string.Join(", ", avList);
-
-      try {
-        using (var s = new ServiceController("WinDefend")) {
-          if (s.Status == ServiceControllerStatus.Running) return "Microsoft Defender Antivirus (ACTIVO)";
-        }
-      } catch { }
-
-      return "NO DETECTADO / INACTIVO";
-    }
-
-    static string GetActiveFirewallInfo() {
-      try {
-        Type fwPolicyType = Type.GetTypeFromProgID("HNetCfg.FwPolicy2");
-        if (fwPolicyType != null) {
-          object fwPolicy = Activator.CreateInstance(fwPolicyType);
-          bool domainOn = Convert.ToBoolean(ComIndexedProperty(fwPolicy, "FirewallEnabled", 1));
-          bool privateOn = Convert.ToBoolean(ComIndexedProperty(fwPolicy, "FirewallEnabled", 2));
-          bool publicOn = Convert.ToBoolean(ComIndexedProperty(fwPolicy, "FirewallEnabled", 4));
-
-          var activeProfiles = new List<string>();
-          if (domainOn) activeProfiles.Add("Dominio");
-          if (privateOn) activeProfiles.Add("Privado");
-          if (publicOn) activeProfiles.Add("Público");
-
-          if (activeProfiles.Count > 0) return "ACTIVO (Perfiles: " + string.Join(", ", activeProfiles) + ")";
-          return "DESACTIVADO (Todos los perfiles apagados)";
-        }
-      } catch { }
-
-      try {
-        using (var s = new ServiceController("mpssvc")) {
-          if (s.Status == ServiceControllerStatus.Running) return "Windows Firewall (ACTIVO)";
-        }
-      } catch { }
-
-      return "DESACTIVADO / INACTIVO";
+        Type policyType = Type.GetTypeFromProgID("HNetCfg.FwPolicy2");
+        if (policyType == null) throw new InvalidOperationException("La API de firewall no está disponible.");
+        policy = Activator.CreateInstance(policyType);
+        int currentProfiles = Convert.ToInt32(ComProperty(policy, "CurrentProfileTypes"));
+        var enabled = new Dictionary<int, bool>();
+        foreach (int profile in new[] { 1, 2, 4 })
+          if ((currentProfiles & profile) != 0)
+            enabled[profile] = Convert.ToBoolean(ComIndexedProperty(policy, "FirewallEnabled", profile));
+        return NativeSecurityChecks.EvaluateFirewall(currentProfiles, enabled);
+      } catch (Exception e) {
+        return new ProtectionCheck("NO EVALUADO", "No se pudo consultar el firewall: " + RootExceptionMessage(e));
+      } finally {
+        if (policy != null && System.Runtime.InteropServices.Marshal.IsComObject(policy))
+          System.Runtime.InteropServices.Marshal.FinalReleaseComObject(policy);
+      }
     }
 
     ScanResult CheckSoftware() {
@@ -1290,27 +1239,20 @@ namespace EndpointReadinessScanner {
     ScanResult CheckCorporateWifi() {
       try {
         var wifi = baseline.CorporateWifi;
-        if (wifi == null || string.IsNullOrWhiteSpace(wifi.Ssid)) return Result("Wi-Fi corporativa", "ADVERTENCIA", "SSID corporativo definido en Baseline.json", "No hay SSID configurado.", "No se puede validar la red corporativa sin configurar CorporateWifi.Ssid.", "Configure CorporateWifi.Ssid, por ejemplo mcp_int_corp.");
-        if (!wifi.Required) return Result("Wi-Fi corporativa", "OK", "Control Wi-Fi no requerido", "SSID configurado: " + wifi.Ssid, "", "");
-        string output = RunRaw("netsh.exe", "wlan show interfaces");
-        var interfaces = new List<string>();
-        string currentName = null, currentState = null, currentSsid = null;
-        foreach (string raw in output.Replace("\r", "").Split('\n')) {
-          string line = raw.Trim();
-          var name = Regex.Match(line, @"^(?:Name|Nombre)\s*:\s*(.+)$", RegexOptions.IgnoreCase);
-          if (name.Success) { if (currentName != null) interfaces.Add(DescribeWifi(currentName, currentState, currentSsid)); currentName = name.Groups[1].Value.Trim(); currentState = null; currentSsid = null; continue; }
-          var state = Regex.Match(line, @"^(?:State|Estado)\s*:\s*(.+)$", RegexOptions.IgnoreCase); if (state.Success) { currentState = state.Groups[1].Value.Trim(); continue; }
-          var ssid = Regex.Match(line, @"^SSID\s*:\s*(.+)$", RegexOptions.IgnoreCase); if (ssid.Success) currentSsid = ssid.Groups[1].Value.Trim();
-        }
-        if (currentName != null) interfaces.Add(DescribeWifi(currentName, currentState, currentSsid));
-        string detected = interfaces.Any() ? string.Join("\r\n", interfaces) : "No se detectaron interfaces Wi-Fi.\r\n" + output.Trim();
-        bool connected = Regex.IsMatch(output, @"(?im)^\s*SSID\s*:\s*" + Regex.Escape(wifi.Ssid) + @"\s*$");
-        if (connected) return Result("Wi-Fi corporativa", "OK", "Conectado al SSID: " + wifi.Ssid, detected, "", "");
-        return Result("Wi-Fi corporativa", "FALLA", "Conectado al SSID: " + wifi.Ssid, detected, "El equipo no está conectado a la red Wi-Fi corporativa requerida.", "Conecte el equipo a " + wifi.Ssid + " y vuelva a ejecutar el escaneo.");
-      } catch (Exception e) { return Result("Wi-Fi corporativa", "NO EVALUADO", "Consultar la conexión Wi-Fi corporativa", "", e.Message, "Compruebe que el servicio WLAN AutoConfig esté disponible y vuelva a validar."); }
+        if (wifi != null && !wifi.Required)
+          return Result("Wi-Fi corporativa", "OK", "Control Wi-Fi no requerido", "Control deshabilitado en Baseline.json.", "", "");
+        if (wifi == null || string.IsNullOrWhiteSpace(wifi.Ssid) || Encoding.UTF8.GetByteCount(wifi.Ssid) > 32)
+          return Result("Wi-Fi corporativa", "ADVERTENCIA", "SSID corporativo válido definido en Baseline.json", "SSID ausente o inválido.", "Configure un SSID de hasta 32 bytes.", "Revise CorporateWifi.Ssid.");
+        ProtectionCheck check = NativeSecurityChecks.EvaluateWifi(wifi.Ssid, NativeSecurityChecks.ReadWifi());
+        return Result("Wi-Fi corporativa", check.Status, "Conexión activa al SSID: " + wifi.Ssid, check.Details,
+          check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? "No se pudo consultar la conexión Wi-Fi." : "El equipo no tiene una conexión activa al SSID corporativo requerido.",
+          check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? "Revise el servicio WLAN AutoConfig y los permisos de ubicación de Windows; vuelva a validar." : "Conecte el equipo a " + wifi.Ssid + " y vuelva a ejecutar el escaneo.");
+      } catch (Exception e) {
+        return Result("Wi-Fi corporativa", "NO EVALUADO", "Consultar la conexión Wi-Fi corporativa", "", e.Message,
+          "Revise el servicio WLAN AutoConfig y los permisos de ubicación de Windows; vuelva a validar.");
+      }
     }
 
-    static string DescribeWifi(string name, string state, string ssid) { return "Interfaz: " + name + " | Estado: " + (string.IsNullOrWhiteSpace(state) ? "No disponible" : state) + " | SSID: " + (string.IsNullOrWhiteSpace(ssid) ? "No conectado" : ssid); }
     static int MatchInt(string s, string p) { var m = Regex.Match(s, p, RegexOptions.IgnoreCase); int n; return m.Success && int.TryParse(m.Groups[1].Value, out n) ? n : 0; }
     static string Run(string file, string args) { var p = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true }); string o = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd(); p.WaitForExit(); if (p.ExitCode != 0) throw new Exception(o); return o; }
     static string RunRaw(string file, string args) { var p = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true }); string o = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd(); p.WaitForExit(); return o; }

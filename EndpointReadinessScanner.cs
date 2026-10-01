@@ -218,6 +218,7 @@ namespace EndpointReadinessScanner {
     private DateTime started;
     private int selectedIndex = -1;
     private readonly List<ScanResult> results = new List<ScanResult>();
+    private readonly ScanVoiceAnnouncer voice;
 
     // Controles principales de la interfaz.
     private readonly HeaderPanel header = new HeaderPanel();
@@ -248,6 +249,8 @@ namespace EndpointReadinessScanner {
     private int loadingFrame;
 
     public ScannerForm() {
+      voice = new ScanVoiceAnnouncer(message => Log("VOZ: " + message));
+      FormClosed += (s, e) => voice.Dispose();
       root = Path.GetDirectoryName(Application.ExecutablePath);
       Text = "Endpoint Readiness Scanner v" + Version;
       Size = new Size(1100, 780);
@@ -566,6 +569,7 @@ namespace EndpointReadinessScanner {
     }
 
     async Task RunScan() {
+      voice.Cancel();
       scan.Enabled = false;
       evidence.Enabled = false;
       SetLoading(true, "Iniciando proceso de escaneo y auditoría...", 0);
@@ -610,12 +614,14 @@ namespace EndpointReadinessScanner {
         SetFinal(failing.Count == 0 ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA", failing.Count == 0 ? Color.FromArgb(22, 101, 52) : Color.FromArgb(180, 35, 24));
         CreateEvidence();
         SetLoading(false, "Validación terminada. Evidencia generada automáticamente.", 100);
+        voice.AnnounceResults(results);
       } catch (Exception ex) {
         results.Add(Result("Baseline / inicialización", "NO EVALUADO", "Baseline.json válido", "", ex.Message, "Revise Baseline.json y vuelva a ejecutar."));
         Bind();
         SetFinal("NO APTO PARA ENTREGA", Color.Firebrick);
         SetLoading(false, "Error de inicialización. Revise Logs\\Scanner.log.", 0);
         Log("ERROR: " + ex);
+        voice.AnnounceIncompleteScan();
       } finally {
         scan.Enabled = true;
       }

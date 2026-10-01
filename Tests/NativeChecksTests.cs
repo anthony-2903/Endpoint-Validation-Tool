@@ -64,7 +64,10 @@ static class NativeChecksTests {
       Assert(((ScanResult)method.Invoke(form, null)).Status == "ADVERTENCIA", "SSID exceeding 32 bytes rejected");
       var config = new JavaScriptSerializer().Deserialize<Baseline>(File.ReadAllText("Baseline.json"));
       Assert(config.RequiredSoftware.Count == 14 && !config.RequiredSoftware.Any(r => r.Name == "Zoom"), "Zoom removed; remaining software retained");
+      total += ScanVoiceTests.Run();
       Console.WriteLine("Passed " + total + " regression tests.");
+      int previewIndex = Array.IndexOf(args, "--voice-preview");
+      if (previewIndex >= 0) ScanVoiceTests.RenderPreview(args[previewIndex + 1]);
       if (args.Contains("--native-smoke")) {
         Console.WriteLine("Native antivirus API status: " + NativeSecurityChecks.ReadAntivirus().Status);
         var firewall = (ProtectionCheck)typeof(ScannerForm).GetMethod("GetActiveFirewallInfo", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);

@@ -15,6 +15,15 @@ Edite Baseline.json antes de uso productivo. Defina los miembros autorizados de 
 RESULTADOS
 Los estados son OK, FALLA, ADVERTENCIA y NO EVALUADO. La lista muestra un icono: ✓ para OK, ✕ para FALLA, ! para ADVERTENCIA y ? para NO EVALUADO. Seleccione un control de la lista para ver lo esperado, lo detectado, el motivo y la acción necesaria. El resultado final es APTO PARA ENTREGA únicamente cuando los siete controles críticos tienen estado OK. El scanner nunca corrige configuraciones ni expone claves BitLocker o Wi-Fi.
 
+ANUNCIO DE VOZ AL FINALIZAR
+Al terminar, la aplicación anuncia cuántos controles están completos, nombra los controles con FALLA, ADVERTENCIA o NO EVALUADO y cierra indicando si el equipo está apto para entrega. El total se obtiene de los resultados del escaneo; actualmente son siete controles.
+Ejemplo: "La revisión del equipo ha terminado. 4 de 7 controles están completos. Se encontraron fallas en estos controles. BitLocker. Hay advertencias en los siguientes controles. Actualizaciones de Windows. No fue posible evaluar estos controles. Wifi corporativa. El equipo no está apto para entrega."
+La voz principal es Camila Neural (español de Perú). Sus 49 audios pregrabados están integrados en EndpointReadinessScanner.exe y se reproducen con SoundPlayer, sin internet, PowerShell, CMD ni instalación de voces en cada dispositivo. Hay conteos completos para uno a siete controles, nombres de controles, encabezados por estado y resultados finales.
+Los audios se generaron una vez durante el desarrollo usando el servicio de voz de Microsoft Edge. El scanner no llama a ese servicio ni envía resultados del equipo. Solo se necesita una salida de audio disponible y volumen audible en Windows. Los errores de audio no cambian el resultado del escaneo.
+Si en el futuro se agregan controles sin grabación, o falla la reproducción grabada, se conserva System.Speech como respaldo local; esa voz puede sonar sintética. La generación de los resultados normales actuales usa los audios integrados de Camila.
+La reproducción es asíncrona y se detiene al iniciar otro escaneo o cerrar la aplicación. Si el escaneo se interrumpe, se anuncia que no se pudo completar y que el equipo no está apto.
+La narración utiliza frases completas, pausas breves entre controles y una pausa antes del resultado final. Se eliminaron silencios largos de las grabaciones para mantener continuidad.
+
 WI-FI CORPORATIVA
 Configure CorporateWifi.Ssid en Baseline.json. La plantilla usa MCP_INT_CORP como SSID requerido. El scanner consulta la API nativa WLAN de Windows, sin ejecutar netsh, PowerShell ni CMD. Aprueba solo cuando la misma interfaz tiene estado conectado y el SSID coincide exactamente, incluyendo mayúsculas y espacios. Un control opcional deshabilitado no requiere SSID. Si Windows deniega la consulta, el resultado es NO EVALUADO; revise los permisos de ubicación y el servicio WLAN AutoConfig. No guarda ni muestra contraseñas o claves Wi-Fi. La comprobación de SSID no sustituye la validación de autenticación 802.1X, VLAN, DNS o acceso a recursos internos.
 
@@ -22,15 +31,20 @@ WINDOWS UPDATE
 La sección WindowsUpdate del Baseline.json controla esta validación. Con Required, RequireNoPendingUpdates y RequireNoReboot en true, el equipo solo aprueba si Windows no informa actualizaciones visibles pendientes ni un reinicio pendiente. El scanner consulta la API local de Windows Update; no descarga, instala ni modifica actualizaciones.
 
 EVIDENCIA Y REGISTROS
-Al terminar se crea Evidence\YYYY\MM\SERIAL_YYYYMMDD_HHMMSS\ con Resultado.json, Resumen.txt y Auditoria.log. Los mensajes técnicos se almacenan en Logs\Scanner.log.
+Al terminar se crea Evidence\YYYY\MM\SERIAL_YYYYMMDD_HHMMSS\ con Resultado.json, Resumen.txt y Auditoria.log. Cada nuevo escaneo elimina la evidencia anterior: el flujo está pensado para validar un dispositivo antes de entregarlo. Los mensajes técnicos se almacenan en Logs\Scanner.log.
 
 ESTRUCTURA
 EndpointReadinessScanner.exe  Aplicación gráfica de escritorio
 EndpointReadinessScanner.cs  Código fuente de la aplicación
 NativeSecurityChecks.cs  Consultas nativas de seguridad y Wi-Fi
 ControlDetailsView.cs  Presentación del expediente del control seleccionado
+ScanVoiceAnnouncer.cs  Anuncio local del resultado del escaneo
+RecordedVoicePack.cs  Composición de los audios neuronales integrados
+Audio\Camila\  Grabaciones fuente y manifiesto con hashes para compilación
+Tools\generate_voice_assets.py  Generador opcional de las grabaciones (solo desarrollo)
 build.py  Compilación y pruebas con Python y .NET Framework
 Tests\NativeChecksTests.cs  Pruebas de regresión
+Tests\ScanVoiceTests.cs  Pruebas del resumen de voz y generación de audio
 Baseline.json  Estándar configurable
 Evidence\  Evidencia generada automáticamente
 Logs\  Registro técnico
@@ -49,10 +63,19 @@ Requiere Python 3 y el compilador de .NET Framework 4.x de Windows.
 Desde la carpeta del proyecto: python build.py
 Pruebas aisladas: python build.py --test
 Pruebas y consultas nativas de solo lectura: python build.py --test --native-smoke
+Pruebas y muestra de voz en un WAV, sin reproducirlo: python build.py --test --voice-preview ruta\ResumenVoz.wav
 Las pruebas no inician el escaneo completo ni eliminan evidencia. La compilación actualiza EndpointReadinessScanner.exe, el único ejecutable distribuido para la versión 1.5.1.
+No hace falta copiar Audio\Camila\ a los equipos: los audios se incrustan al compilar. Para ejecutar el scanner, distribuya EndpointReadinessScanner.exe y Baseline.json juntos.
+
+REGENERACIÓN OPCIONAL DE LA VOZ (SOLO DESARROLLO)
+La compilación normal usa las grabaciones existentes y no requiere internet ni librerías adicionales de audio. Para regenerarlas, el script Tools\generate_voice_assets.py necesita internet, edge-tts 7.2.8 e imageio-ffmpeg 0.6.0. Esas librerías y FFmpeg no forman parte del scanner ni se ejecutan en los equipos escaneados.
+Comando del generador: python Tools\generate_voice_assets.py --tools-directory ruta\librerias
+La voz por defecto es es-PE-CamilaNeural y la velocidad es -4%. Cada WAV se normaliza a PCM mono de 24 kHz y 16 bits. Audio\Camila\manifest.json registra las frases y hashes SHA-256; build.py verifica los hashes e integra los 49 WAV como recursos del ejecutable.
 
 REFERENCIAS DE LAS APIS
 https://learn.microsoft.com/en-us/windows/win32/api/wscapi/nf-wscapi-wscgetsecurityproviderhealth
 https://learn.microsoft.com/en-us/windows/win32/api/wscapi/ne-wscapi-wsc_security_provider_health
 https://learn.microsoft.com/en-us/windows/win32/api/netfw/nf-netfw-inetfwpolicy2-get_currentprofiletypes
 https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlanqueryinterface
+https://learn.microsoft.com/en-us/dotnet/api/system.speech.synthesis.speechsynthesizer.speakasync
+https://github.com/rany2/edge-tts

@@ -1,0 +1,208 @@
+{
+  "voice": "es-PE-CamilaNeural",
+  "provider": "Microsoft Edge neural speech via edge-tts",
+  "rate": "-4%",
+  "format": {
+    "sample_rate": 24000,
+    "channels": 1,
+    "sample_width": 2
+  },
+  "clips": {
+    "intro": {
+      "text": "La revisión del equipo ha terminado.",
+      "sha256": "58d8e3cb4d4909c1aab321238c1798c02d48858359ac09bd1f32245eda0c2d6e"
+    },
+    "failures": {
+      "text": "Se encontraron fallas en estos controles.",
+      "sha256": "df3c272af5e9b2e32e84b46eb01966abd824f7a5a32a119b42eacee49f0f7cb5"
+    },
+    "warnings": {
+      "text": "Hay advertencias en los siguientes controles.",
+      "sha256": "af7975275f785c4c17d2e65108f29670851a7894cad2e568a35f1966e17036e5"
+    },
+    "unevaluated": {
+      "text": "No fue posible evaluar estos controles.",
+      "sha256": "c40c8d6ec185eacc876edc30804715e96daddeb75089c389112b3dea61447678"
+    },
+    "ready": {
+      "text": "El equipo está apto para entrega.",
+      "sha256": "783d5463dc56901a01c906297b715edb732a18cc157aeefa336d1485f0fc7c7a"
+    },
+    "not_ready": {
+      "text": "El equipo no está apto para entrega.",
+      "sha256": "5de0074d97af4fa1195e8834369fcd36f9fb51a39c09ad1a33b637d38f72fedd"
+    },
+    "incomplete": {
+      "text": "No se pudo completar el escaneo. El equipo no está apto para entrega. Revise el resultado en pantalla.",
+      "sha256": "8e550eab6a00e06563b1f5b349127a4ab97f791c39e8f1c43b182d239009880e"
+    },
+    "control_admins": {
+      "text": "Administradores locales.",
+      "sha256": "1f659b1d529bf6c6eaee822286426be37a8dfd7e1c7feaffcf3bddbf44ee6805"
+    },
+    "control_bitlocker": {
+      "text": "BitLocker.",
+      "sha256": "253800d06c0194f714caf5ad5e5eb93d3d69cd04de00ad4011d7097472df4278"
+    },
+    "control_agents": {
+      "text": "Agentes de seguridad.",
+      "sha256": "dab425ff35caddd4331948b59598f5315fedcec6be933efe449f1dd36fba2f1c"
+    },
+    "control_software": {
+      "text": "Software base.",
+      "sha256": "c8ab10a40cbc41fbe8e88a3ddebc0e0518637f509383e0cc006788109cfcf2e7"
+    },
+    "control_windows": {
+      "text": "Windows y parches de seguridad.",
+      "sha256": "1f6026ac49a9e173f0de6d56dd342eebca0b70ebe193ef3fc7bcedf5ee94f057"
+    },
+    "control_updates": {
+      "text": "Actualizaciones de Windows.",
+      "sha256": "39d853a391e20c28f8dc8c1bcd748e2a8e7e8c043a4b27243d8c6f047db248d5"
+    },
+    "control_wifi": {
+      "text": "Wifi corporativa.",
+      "sha256": "518e83a79321ec27c66a79e8c23174b02f24e168f8cbe647a74d91faa2bd6f79"
+    },
+    "count_0_1": {
+      "text": "0 de 1 control está completo.",
+      "sha256": "4e5995a14ee3fb86c892762a3c757892f0b68d7df2265ea70ad8c896c8c80f67"
+    },
+    "count_1_1": {
+      "text": "1 de 1 control está completo.",
+      "sha256": "5f599a366edac407c3c96e7d16289d5a3cfffb3c06f8b364d27d4684c50dac35"
+    },
+    "count_0_2": {
+      "text": "0 de 2 controles están completos.",
+      "sha256": "982b55f08869ccf3e14fb35f9f8158c63009e553a60c1dfa732ced2af5f20bc6"
+    },
+    "count_1_2": {
+      "text": "1 de 2 controles están completos.",
+      "sha256": "1e613a7e0b959191f2418e6a47eeae31edd7f6bef2c34409f2c37f3d782903f1"
+    },
+    "count_2_2": {
+      "text": "2 de 2 controles están completos.",
+      "sha256": "9148194442b1fb79cfac81f454c2b588cb3428533f2a7f4ec92979cb80aa5011"
+    },
+    "count_0_3": {
+      "text": "0 de 3 controles están completos.",
+      "sha256": "c05afdb8aa60a8e02aa3fd64bc6814a20bfc84747390dc3a61442b8cda38ce65"
+    },
+    "count_1_3": {
+      "text": "1 de 3 controles están completos.",
+      "sha256": "58185e038c290553fd0fbe915558a35857cf9822c099a7a2b4104f446f08d939"
+    },
+    "count_2_3": {
+      "text": "2 de 3 controles están completos.",
+      "sha256": "460c3c9bc9925d4fa13618dfcecd92ce1668b0a0b5155074c76c79d82b283ee8"
+    },
+    "count_3_3": {
+      "text": "3 de 3 controles están completos.",
+      "sha256": "ca69f6fb068725e8ad7a5c91e1534842810d8454bd683c0e5ad603ae0d3a3011"
+    },
+    "count_0_4": {
+      "text": "0 de 4 controles están completos.",
+      "sha256": "f966a8eb4fe7f4e06445ad66f7a5c0165641e136cadb4a75520331d9761793b7"
+    },
+    "count_1_4": {
+      "text": "1 de 4 controles están completos.",
+      "sha256": "b807158109b6a00fb4e6fbbe231daeb4406bacb201de9aa55b1cc8d45cfc0d3c"
+    },
+    "count_2_4": {
+      "text": "2 de 4 controles están completos.",
+      "sha256": "2929dfa0734d4932c378545da3669de12d3976d8fd348635057e847046a1d9b7"
+    },
+    "count_3_4": {
+      "text": "3 de 4 controles están completos.",
+      "sha256": "bc4764fc735fafa82062be2eac08cacc365ba320baa082318e6d32314defc642"
+    },
+    "count_4_4": {
+      "text": "4 de 4 controles están completos.",
+      "sha256": "27f783999ad491bcc7c1d0d65d31e20545eaede80cabd290104f9359631e1b4a"
+    },
+    "count_0_5": {
+      "text": "0 de 5 controles están completos.",
+      "sha256": "1a96a8cb852884a475f2d067fc914616d7e50be9797e093760d29b42b20400ca"
+    },
+    "count_1_5": {
+      "text": "1 de 5 controles están completos.",
+      "sha256": "25b4f099ecce9d5cc11b852ec059804327cb80d54f4a925018ab5c41b7c3c58e"
+    },
+    "count_2_5": {
+      "text": "2 de 5 controles están completos.",
+      "sha256": "dedeec98cde5ccfbe80082c5d7273fcc7885434f5468b38aad167d1c2588890c"
+    },
+    "count_3_5": {
+      "text": "3 de 5 controles están completos.",
+      "sha256": "121edfa88f4f7d5987b2280366031b6d5efa8b7cdbce99932e9578bca1da7407"
+    },
+    "count_4_5": {
+      "text": "4 de 5 controles están completos.",
+      "sha256": "2f6ec83ee5ab337027bda7d42ebee2289812cf7badf848e1eead3539d35573cb"
+    },
+    "count_5_5": {
+      "text": "5 de 5 controles están completos.",
+      "sha256": "38ae8a622b25139ee1009aeb0d4c3134a6b3f71ad67104c8c372c68bf040b4a8"
+    },
+    "count_0_6": {
+      "text": "0 de 6 controles están completos.",
+      "sha256": "6a263cbd1fb13655d2eefe8f5060a056758d026dc69e8894be297d204fce9c83"
+    },
+    "count_1_6": {
+      "text": "1 de 6 controles están completos.",
+      "sha256": "3e4242dbba8a349b47da1907eeb002b55051ff472eb1cc5b8d2025eeb3c4b619"
+    },
+    "count_2_6": {
+      "text": "2 de 6 controles están completos.",
+      "sha256": "505fb98daae45e70e615eed5aa06ec10f6e7b6fee0a8a0f8bffc32213acea4f3"
+    },
+    "count_3_6": {
+      "text": "3 de 6 controles están completos.",
+      "sha256": "0b8dc7c57c478ba3ae23b0bae016750588a065f1a01df96d39ad5701b9b156fd"
+    },
+    "count_4_6": {
+      "text": "4 de 6 controles están completos.",
+      "sha256": "00f8d310cdd3daa161cc3019bebb7e850d69252f4d559c6a544f0c0a8fe09c40"
+    },
+    "count_5_6": {
+      "text": "5 de 6 controles están completos.",
+      "sha256": "75ac4001afec68c7bd9a00277b7d10287eff814b314aea9e4e798ff1927e1a94"
+    },
+    "count_6_6": {
+      "text": "6 de 6 controles están completos.",
+      "sha256": "c6c89fe46e2e34331c85abebc9bbc22a6e7853d68114ac3fbdc5fd1e30b31a28"
+    },
+    "count_0_7": {
+      "text": "0 de 7 controles están completos.",
+      "sha256": "b0f72a239ad140dd89d5f93ee11b0c1f57a64b391c7a1ba71d48953ba70ae5df"
+    },
+    "count_1_7": {
+      "text": "1 de 7 controles están completos.",
+      "sha256": "7febbff6bbb05ae3430215b1510fc5adb730017a10e8f00d89af0f9ed1f29b6c"
+    },
+    "count_2_7": {
+      "text": "2 de 7 controles están completos.",
+      "sha256": "891693269fcba0a33c81309f88ac568cc00f4f4462edd0e5bc8c20bc0ff4d9fc"
+    },
+    "count_3_7": {
+      "text": "3 de 7 controles están completos.",
+      "sha256": "e40d8b79ae5aa6bb134bee591fea2c3a2f91f33a0a9565f1aca547ac26441230"
+    },
+    "count_4_7": {
+      "text": "4 de 7 controles están completos.",
+      "sha256": "c50adafd3a9ed7d1adb81e970943bf0c58ddc4fb9005862466e05fddd6a82a49"
+    },
+    "count_5_7": {
+      "text": "5 de 7 controles están completos.",
+      "sha256": "e632923f0c9a5feaffa31e1ad38edd8271aac87cf6cb58de3cb5b04693af5af2"
+    },
+    "count_6_7": {
+      "text": "6 de 7 controles están completos.",
+      "sha256": "3f52c565a7d9da50ada807a73da97d6ad2ad6db635f833e6532875b5595afa0c"
+    },
+    "count_7_7": {
+      "text": "7 de 7 controles están completos.",
+      "sha256": "7cf823c87f2bc30f1fa813a42dece0d08a0cae19e6389dda49308c1219cbb8d0"
+    }
+  }
+}

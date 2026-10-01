@@ -9,6 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser()
+parser.add_argument('--pdf-preview', type=Path)
 parser.add_argument('--test', action='store_true')
 parser.add_argument('--native-smoke', action='store_true')
 parser.add_argument('--voice-preview', type=Path, help='Render a sample announcement to a WAV file, without playing audio')
@@ -25,7 +26,7 @@ speech_candidates = list((framework / 'assembly' / 'GAC_MSIL' / 'System.Speech')
 if not speech_candidates:
     raise RuntimeError('System.Speech.dll from .NET Framework 4.x is required to compile the application.')
 common += ['/r:' + str(speech_candidates[0])]
-sources = [str(ROOT / name) for name in ['EndpointReadinessScanner.cs', 'NativeSecurityChecks.cs', 'ControlDetailsView.cs', 'ScanVoiceAnnouncer.cs', 'RecordedVoicePack.cs']]
+sources = [str(ROOT / name) for name in ['EndpointReadinessScanner.cs', 'NativeSecurityChecks.cs', 'ControlDetailsView.cs', 'ScanVoiceAnnouncer.cs', 'RecordedVoicePack.cs', 'ScanWorkflow.cs', 'PdfReportWriter.cs', 'PdfReportOpener.cs']]
 voice_dir = ROOT / 'Audio' / 'Camila'
 manifest = json.loads((voice_dir / 'manifest.json').read_text(encoding='utf-8'))
 if len(manifest['clips']) != 49:
@@ -35,14 +36,16 @@ for key, clip in manifest['clips'].items():
     if hashlib.sha256(path.read_bytes()).hexdigest() != clip['sha256']:
         raise RuntimeError('Voice recording hash mismatch: ' + key)
     common.append('/resource:' + str(path) + ',EndpointReadinessScanner.Voice.' + key + '.wav')
-if args.test or args.native_smoke or args.voice_preview:
+if args.test or args.native_smoke or args.voice_preview or args.pdf_preview:
     with tempfile.TemporaryDirectory(prefix='EndpointScannerTests_') as folder:
         output = Path(folder) / 'Tests.exe'
         subprocess.run(common + ['/target:exe', '/main:NativeChecksTests', '/out:' + str(output)]
-                       + sources + [str(ROOT / 'Tests' / name) for name in ['NativeChecksTests.cs', 'ScanVoiceTests.cs']], cwd=ROOT, check=True)
+                       + sources + [str(ROOT / 'Tests' / name) for name in ['NativeChecksTests.cs', 'ScanVoiceTests.cs', 'WorkflowTests.cs']], cwd=ROOT, check=True)
         command = [str(output)] + (['--native-smoke'] if args.native_smoke else [])
         if args.voice_preview:
             command += ['--voice-preview', str(args.voice_preview.resolve())]
+        if args.pdf_preview:
+            command += ['--pdf-preview', str(args.pdf_preview.resolve())]
         subprocess.run(command, cwd=ROOT, check=True)
 else:
     output = args.output.resolve() if args.output else ROOT / 'EndpointReadinessScanner.exe'

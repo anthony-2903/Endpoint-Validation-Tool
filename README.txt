@@ -31,7 +31,13 @@ WINDOWS UPDATE
 La sección WindowsUpdate del Baseline.json controla esta validación. Con Required, RequireNoPendingUpdates y RequireNoReboot en true, el equipo solo aprueba si Windows no informa actualizaciones visibles pendientes ni un reinicio pendiente. El scanner consulta la API local de Windows Update; no descarga, instala ni modifica actualizaciones.
 
 EVIDENCIA Y REGISTROS
-Al terminar se crea Evidence\YYYY\MM\SERIAL_YYYYMMDD_HHMMSS\ con Resultado.json, Resumen.txt y Auditoria.log. Cada nuevo escaneo elimina la evidencia anterior: el flujo está pensado para validar un dispositivo antes de entregarlo. Los mensajes técnicos se almacenan en Logs\Scanner.log.
+Al terminar se crea Evidence\YYYY\MM\SERIAL_YYYYMMDD_HHMMSS\ con Reporte.pdf, Resultado.json, Resumen.txt y Auditoria.log. Cada nuevo escaneo completo elimina la evidencia anterior: el flujo está pensado para validar un dispositivo antes de entregarlo. Los mensajes técnicos se almacenan en Logs\Scanner.log.
+
+REPORTE PDF Y REVALIDACIÓN
+El reporte PDF se genera automáticamente y contiene el resultado final, los datos del equipo, el resumen de los siete controles y su expediente detallado, con fecha de revisión por control. ABRIR PDF abre el archivo local directamente en Microsoft Edge cuando está instalado, con el lector predeterminado de Windows como respaldo; VER EVIDENCIA abre la carpeta del reporte. La generación es nativa en C#, sin impresora virtual, internet, Python, PowerShell ni CMD en los equipos validados.
+Tras un escaneo completo, REVALIDAR PENDIENTES vuelve a consultar únicamente FALLA, ADVERTENCIA y NO EVALUADO. Conserva los resultados OK y sus fechas originales; actualiza el resultado final, la voz y los cuatro archivos de la misma carpeta de evidencia. No crea un historial de reportes. El botón permanece deshabilitado si todos los controles están OK o durante una validación.
+Si Baseline.json cambió o el equipo no coincide con el escaneo previo, se requiere un escaneo completo. La revalidación solo está disponible en la sesión actual: al cerrar y volver a abrir la aplicación debe iniciar un escaneo completo.
+ABRIR PDF utiliza una copia temporal para que el lector no bloquee Reporte.pdf dentro de Evidence al revalidar o iniciar otro escaneo. Las copias desbloqueadas se eliminan al abrir otro reporte. Si un reporte anterior fue abierto directamente desde Evidence y sigue bloqueado, el nuevo escaneo continúa; su eliminación se reintenta en el siguiente escaneo completo cuando el lector lo libere.
 
 ESTRUCTURA
 EndpointReadinessScanner.exe  Aplicación gráfica de escritorio
@@ -40,11 +46,15 @@ NativeSecurityChecks.cs  Consultas nativas de seguridad y Wi-Fi
 ControlDetailsView.cs  Presentación del expediente del control seleccionado
 ScanVoiceAnnouncer.cs  Anuncio local del resultado del escaneo
 RecordedVoicePack.cs  Composición de los audios neuronales integrados
+ScanWorkflow.cs  Evaluación y revalidación de controles pendientes
+PdfReportWriter.cs  Generación nativa del reporte PDF
+PdfReportOpener.cs  Apertura del reporte local en Edge o lector de Windows
 Audio\Camila\  Grabaciones fuente y manifiesto con hashes para compilación
 Tools\generate_voice_assets.py  Generador opcional de las grabaciones (solo desarrollo)
 build.py  Compilación y pruebas con Python y .NET Framework
 Tests\NativeChecksTests.cs  Pruebas de regresión
 Tests\ScanVoiceTests.cs  Pruebas del resumen de voz y generación de audio
+Tests\WorkflowTests.cs  Pruebas de revalidación, evidencia y botones
 Baseline.json  Estándar configurable
 Evidence\  Evidencia generada automáticamente
 Logs\  Registro técnico
@@ -64,6 +74,7 @@ Desde la carpeta del proyecto: python build.py
 Pruebas aisladas: python build.py --test
 Pruebas y consultas nativas de solo lectura: python build.py --test --native-smoke
 Pruebas y muestra de voz en un WAV, sin reproducirlo: python build.py --test --voice-preview ruta\ResumenVoz.wav
+Pruebas y reportes PDF de muestra con datos ficticios: python build.py --test --pdf-preview ruta\Reporte.pdf
 Las pruebas no inician el escaneo completo ni eliminan evidencia. La compilación actualiza EndpointReadinessScanner.exe, el único ejecutable distribuido para la versión 1.5.1.
 No hace falta copiar Audio\Camila\ a los equipos: los audios se incrustan al compilar. Para ejecutar el scanner, distribuya EndpointReadinessScanner.exe y Baseline.json juntos.
 

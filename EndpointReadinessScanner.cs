@@ -87,6 +87,7 @@ namespace EndpointReadinessScanner {
     public string Detected { get; set; }
     public string Problem { get; set; }
     public string Action { get; set; }
+    public string EvaluatedAt { get; set; }
     public string Icon { get { return Status == "OK" ? "✓" : Status == "FALLA" ? "✕" : Status == "ADVERTENCIA" ? "!" : "?"; } }
   }
 
@@ -216,6 +217,12 @@ namespace EndpointReadinessScanner {
     private Device device;
     private Baseline baseline;
     private DateTime started;
+    private string baselineSnapshot;
+    private string pdfPath;
+    private bool completeScan;
+    private bool isScanning;
+    private bool evidenceReady;
+    private int revalidations;
     private int selectedIndex = -1;
     private readonly List<ScanResult> results = new List<ScanResult>();
     private readonly ScanVoiceAnnouncer voice;
@@ -235,6 +242,8 @@ namespace EndpointReadinessScanner {
     private readonly Button scan = new RoundedButton();
     private readonly Button evidence = new RoundedButton();
     private readonly Button copySummary = new RoundedButton();
+    private readonly Button revalidate = new RoundedButton();
+    private readonly Button openPdf = new RoundedButton();
 
     // Las 8 mini-tarjetas contenedoras
     private readonly List<RoundedPanel> miniCards = new List<RoundedPanel>();
@@ -348,7 +357,7 @@ namespace EndpointReadinessScanner {
 
       // 4. FOOTER CON BARRA PORCENTUAL Y BOTONES
       bottom.Dock = DockStyle.None;
-      bottom.Height = 118;
+      bottom.Height = 160;
       bottom.Padding = new Padding(20, 8, 20, 9);
       bottom.BackColor = Color.White;
 
@@ -380,7 +389,7 @@ namespace EndpointReadinessScanner {
       finalLabel.Location = new Point(20, 82);
       bottom.Controls.Add(finalLabel);
 
-      var actions = new FlowLayoutPanel { Width = 470, Height = 40, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Padding = new Padding(0, 2, 0, 0), BackColor = Color.White };
+      var actions = new FlowLayoutPanel { Width = 780, Height = 40, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Padding = new Padding(0, 2, 0, 0), BackColor = Color.White };
 
       scan.Text = "▶ INICIAR ESCANEO";
       scan.Font = new Font("Segoe UI", 9, FontStyle.Bold);
@@ -389,6 +398,35 @@ namespace EndpointReadinessScanner {
       scan.BackColor = Color.FromArgb(37, 99, 235);
       scan.Click += async (s, e) => await RunScan();
       actions.Controls.Add(scan);
+
+      revalidate.Text = "REVALIDAR PENDIENTES";
+      revalidate.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+      revalidate.Size = new Size(175, 32);
+      revalidate.Margin = new Padding(3);
+      revalidate.BackColor = Color.FromArgb(239, 246, 255);
+      revalidate.ForeColor = Color.FromArgb(37, 99, 235);
+      revalidate.Enabled = false;
+      revalidate.Click += async (s, e) => await RunRevalidation();
+      actions.Controls.Add(revalidate);
+
+      openPdf.Text = "ABRIR PDF";
+      openPdf.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+      openPdf.Size = new Size(120, 32);
+      openPdf.Margin = new Padding(3);
+      openPdf.BackColor = Color.FromArgb(239, 246, 255);
+      openPdf.ForeColor = Color.FromArgb(37, 99, 235);
+      openPdf.Enabled = false;
+      openPdf.Click += (s, e) => {
+        try {
+          string viewer = PdfReportOpener.Open(pdfPath);
+          progressText.Text = "Reporte PDF enviado a " + viewer + ".";
+          Log("PDF OPEN: " + viewer + " | " + pdfPath);
+        } catch (Exception ex) {
+          Log("PDF OPEN ERROR: " + ex);
+          MessageBox.Show("No se pudo abrir el PDF. Puede encontrarlo en VER EVIDENCIA.\n" + ex.Message, "Reporte PDF", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+      };
+      actions.Controls.Add(openPdf);
 
       copySummary.Text = "📋 COPIAR RESUMEN";
       copySummary.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
@@ -419,7 +457,7 @@ namespace EndpointReadinessScanner {
 
       // Organización Responsiva de Controles en Pantalla
       Action arrangeLayout = () => {
-        int hHeader = 72, hInfo = 104, hFooter = 118;
+        int hHeader = 72, hInfo = 104, hFooter = 160;
         header.Bounds = new Rectangle(0, 0, ClientSize.Width, hHeader);
         info.Bounds = new Rectangle(0, hHeader, ClientSize.Width, hInfo);
         body.Bounds = new Rectangle(0, hHeader + hInfo, ClientSize.Width, Math.Max(100, ClientSize.Height - hHeader - hInfo - hFooter));
@@ -520,7 +558,7 @@ namespace EndpointReadinessScanner {
 
     void InitializePendingResults() {
       if (results.Count > 0) return;
-      foreach (string name in new[] { "Administradores locales", "BitLocker", "Agentes de seguridad", "Software base", "Windows / KB", "Windows Update", "Wi-Fi corporativa" })
+      foreach (string name in ScanWorkflow.ControlNames)
         results.Add(Result(name, "NO EVALUADO", "Presione INICIAR ESCANEO.", "Pendiente de validación.", "El control todavía no fue evaluado.", "Inicie el escaneo para obtener el resultado."));
       selectedIndex = 0;
       Bind();
@@ -557,7 +595,7 @@ namespace EndpointReadinessScanner {
       progressText.Text = message;
       progressBar.Value = percent;
       loadingFrame = 0;
-      loadingBadge.Text = active ? "ESCANEANDO " + percent + "%" : "LISTO (100%)";
+      loadingBadge.Text = active ? "ESCANEANDO " + percent + "%" : percent == 100 ? "LISTO (100%)" : "INTERRUMPIDO";
       loadingBadge.ForeColor = active ? Color.FromArgb(37, 99, 235) : Color.FromArgb(22, 101, 52);
       loadingBadge.BackColor = active ? Color.FromArgb(239, 246, 255) : Color.FromArgb(240, 253, 244);
       if (active) loadingTimer.Start(); else loadingTimer.Stop();
@@ -569,9 +607,14 @@ namespace EndpointReadinessScanner {
     }
 
     async Task RunScan() {
+      if (isScanning) return;
       voice.Cancel();
-      scan.Enabled = false;
-      evidence.Enabled = false;
+      isScanning = true;
+      completeScan = false;
+      evidenceReady = false;
+      revalidations = 0;
+      pdfPath = null;
+      UpdateActionButtons();
       SetLoading(true, "Iniciando proceso de escaneo y auditoría...", 0);
       try {
         ClearPreviousEvidence();
@@ -582,27 +625,20 @@ namespace EndpointReadinessScanner {
 
         string path = Path.Combine(root, "Baseline.json");
         if (!File.Exists(path)) throw new Exception("No existe Baseline.json.");
-        baseline = new JavaScriptSerializer().Deserialize<Baseline>(File.ReadAllText(path));
+        baselineSnapshot = File.ReadAllText(path);
+        baseline = new JavaScriptSerializer().Deserialize<Baseline>(baselineSnapshot);
 
         device = await Task.Run(() => GetDevice());
         DisplayDevice();
 
-        var checks = new Func<ScanResult>[] {
-          () => CheckAdmins(),
-          () => CheckBitLocker(),
-          () => CheckAgents(),
-          () => CheckSoftware(),
-          () => CheckWindows(),
-          () => CheckWindowsUpdate(),
-          () => CheckCorporateWifi()
-        };
+        var checks = CreateChecks();
 
         for (int i = 0; i < checks.Length; i++) {
           int currentPercent = ((i + 1) * 100) / checks.Length;
           progressText.Text = "[" + (i + 1) + " / " + checks.Length + "] Validando: " + GetControlShortName(i) + "...";
           SetLoading(true, progressText.Text, currentPercent);
 
-          ScanResult r = await Task.Run(checks[i]);
+          ScanResult r = await ScanWorkflow.EvaluateAsync(i, checks[i]);
           results.Add(r);
           selectedIndex = results.Count - 1;
           Bind();
@@ -610,6 +646,7 @@ namespace EndpointReadinessScanner {
           await Task.Delay(80);
         }
 
+        completeScan = ScanWorkflow.IsComplete(results);
         var failing = results.Where(r => r.Critical && r.Status != "OK").ToList();
         SetFinal(failing.Count == 0 ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA", failing.Count == 0 ? Color.FromArgb(22, 101, 52) : Color.FromArgb(180, 35, 24));
         CreateEvidence();
@@ -623,7 +660,66 @@ namespace EndpointReadinessScanner {
         Log("ERROR: " + ex);
         voice.AnnounceIncompleteScan();
       } finally {
-        scan.Enabled = true;
+        isScanning = false;
+        UpdateActionButtons();
+      }
+    }
+
+    Func<ScanResult>[] CreateChecks() {
+      return new Func<ScanResult>[] { CheckAdmins, CheckBitLocker, CheckAgents, CheckSoftware, CheckWindows, CheckWindowsUpdate, CheckCorporateWifi };
+    }
+
+    void UpdateActionButtons() {
+      scan.Enabled = !isScanning;
+      copySummary.Enabled = !isScanning;
+      evidence.Enabled = !isScanning && evidenceReady && Directory.Exists(evidenceFolder);
+      openPdf.Enabled = !isScanning && evidenceReady && File.Exists(pdfPath);
+      revalidate.Enabled = !isScanning && completeScan && ScanWorkflow.IsComplete(results) && results.Any(r => r.Status != "OK");
+    }
+
+    async Task RunRevalidation() {
+      if (isScanning || !completeScan || !ScanWorkflow.IsComplete(results)) return;
+      if (ScanWorkflow.PendingIndices(results).Count == 0) return;
+      voice.Cancel();
+      isScanning = true;
+      UpdateActionButtons();
+      SetLoading(true, "Preparando revalidación de controles pendientes...", 0);
+      bool evaluated = false;
+      try {
+        string currentBaseline = File.ReadAllText(Path.Combine(root, "Baseline.json"));
+        Device currentDevice = await Task.Run(() => GetDevice());
+        ScanWorkflow.ValidateRevalidationContext(baselineSnapshot, currentBaseline, device, currentDevice);
+        device = currentDevice;
+        DisplayDevice();
+        SetFinal("REVALIDANDO PENDIENTES...", Color.DarkGoldenrod);
+        evaluated = true;
+        evidenceReady = false;
+        await ScanWorkflow.RevalidateAsync(results, CreateChecks(), (index, count, total) => {
+          selectedIndex = index;
+          Bind();
+          ShowDetails();
+          SetLoading(true, "[" + count + " / " + total + "] Revalidado: " + GetControlShortName(index), count * 100 / total);
+        });
+        revalidations++;
+        bool ready = ScanWorkflow.IsReady(results);
+        SetFinal(ready ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA", ready ? Color.FromArgb(22, 101, 52) : Color.FromArgb(180, 35, 24));
+        CreateEvidence();
+        SetLoading(false, "Revalidación terminada. Reporte PDF y evidencia actualizados.", 100);
+        voice.AnnounceResults(results);
+      } catch (Exception ex) {
+        SetLoading(false, "No se pudo completar la revalidación.", 0);
+        if (evaluated) {
+          SetFinal("EVIDENCIA PENDIENTE DE ACTUALIZACIÓN", Color.Firebrick);
+          pdfPath = null;
+        } else {
+          completeScan = false;
+          SetFinal("REQUIERE ESCANEO COMPLETO", Color.Firebrick);
+        }
+        Log("REVALIDATION ERROR: " + ex);
+        MessageBox.Show(ex.Message, "Revalidación", MessageBoxButtons.OK, MessageBoxIcon.Information);
+      } finally {
+        isScanning = false;
+        UpdateActionButtons();
       }
     }
 
@@ -632,7 +728,7 @@ namespace EndpointReadinessScanner {
         case 0: return "Administradores locales";
         case 1: return "Cifrado BitLocker";
         case 2: return "Agentes de seguridad (10 Controles)";
-        case 3: return "Software base (15 Apps)";
+        case 3: return "Software base (14 Apps)";
         case 4: return "Windows / Parches KB";
         case 5: return "Actualizaciones de Windows Update";
         case 6: return "Wi-Fi Corporativa";
@@ -1288,18 +1384,38 @@ namespace EndpointReadinessScanner {
       }
     }
 
-    void ClearPreviousEvidence() { string evidenceRoot = Path.Combine(root, "Evidence"); if (Directory.Exists(evidenceRoot)) foreach (string item in Directory.GetFileSystemEntries(evidenceRoot)) { if (Directory.Exists(item)) Directory.Delete(item, true); else File.Delete(item); } Directory.CreateDirectory(evidenceRoot); evidenceFolder = null; Log("Previous temporary evidence removed."); }
+    void ClearPreviousEvidence() {
+      string evidenceRoot = Path.Combine(root, "Evidence");
+      Directory.CreateDirectory(evidenceRoot);
+      foreach (string item in Directory.GetFileSystemEntries(evidenceRoot)) RemovePreviousEvidenceItem(item);
+      evidenceFolder = null;
+      evidenceReady = false;
+      Log("Previous temporary evidence cleanup completed. Locked files are retried on the next full scan.");
+    }
+
+    void RemovePreviousEvidenceItem(string item) {
+      try {
+        if (Directory.Exists(item)) {
+          foreach (string child in Directory.GetFileSystemEntries(item)) RemovePreviousEvidenceItem(child);
+          if (Directory.GetFileSystemEntries(item).Length == 0) Directory.Delete(item);
+        } else File.Delete(item);
+      } catch (IOException ex) { Log("EVIDENCE CLEANUP PENDING: " + item + " | " + ex.Message); }
+      catch (UnauthorizedAccessException ex) { Log("EVIDENCE CLEANUP PENDING: " + item + " | " + ex.Message); }
+    }
     void CreateEvidence() {
+      evidenceReady = false;
       var now = DateTime.Now;
       string serial = Regex.Replace(device.Serial ?? "UNKNOWN", @"[^a-zA-Z0-9._-]", "_");
-      evidenceFolder = Path.Combine(root, "Evidence", now.ToString("yyyy"), now.ToString("MM"), serial + "_" + now.ToString("yyyyMMdd_HHmmss"));
+      if (evidenceFolder == null) evidenceFolder = Path.Combine(root, "Evidence", now.ToString("yyyy"), now.ToString("MM"), serial + "_" + now.ToString("yyyyMMdd_HHmmss"));
       Directory.CreateDirectory(evidenceFolder);
-      string final = results.All(x => !x.Critical || x.Status == "OK") ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA";
-      var data = new { Scanner = new { Name = "Endpoint Readiness Scanner", Version }, BaselineVersion = baseline.BaselineVersion, Device = device, Execution = new { Date = started.ToString("yyyy-MM-dd"), Time = started.ToString("HH:mm:ss") }, Results = results, FinalResult = final };
+      string final = ScanWorkflow.IsReady(results) ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA";
+      var data = new { Scanner = new { Name = "Endpoint Readiness Scanner", Version }, BaselineVersion = baseline.BaselineVersion, Device = device, Execution = new { Date = started.ToString("yyyy-MM-dd"), Time = started.ToString("HH:mm:ss"), LastCompleted = now.ToString("s"), Revalidations = revalidations }, Results = results, FinalResult = final };
       File.WriteAllText(Path.Combine(evidenceFolder, "Resultado.json"), new JavaScriptSerializer().Serialize(data), Encoding.UTF8);
       File.WriteAllLines(Path.Combine(evidenceFolder, "Resumen.txt"), new[] { "Endpoint Readiness Scanner " + Version, "Equipo: " + device.Hostname, "Marca: " + device.Manufacturer, "Modelo: " + device.Model, "Tipo: " + device.SystemType, "Serial: " + device.Serial, "Usuario: " + device.User, "Fecha Validación: " + device.ValidationDate, "Resultado: " + final, "" }.Concat(results.Select(r => "[" + r.Status + "] " + r.Name + " - " + r.Problem)), Encoding.UTF8);
       File.WriteAllText(Path.Combine(evidenceFolder, "Auditoria.log"), "Inicio: " + started.ToString("s") + "\r\nFin: " + DateTime.Now.ToString("s") + "\r\nResultado: " + final, Encoding.UTF8);
-      evidence.Enabled = true;
+      pdfPath = Path.Combine(evidenceFolder, "Reporte.pdf");
+      PdfReportWriter.Save(pdfPath, device, results, Version, baseline.BaselineVersion, started, now, revalidations);
+      evidenceReady = true;
       Log("Evidence created: " + evidenceFolder);
     }
     void Log(string text) { Directory.CreateDirectory(Path.Combine(root, "Logs")); File.AppendAllText(Path.Combine(root, "Logs", "Scanner.log"), DateTime.Now.ToString("s") + " " + text + Environment.NewLine); }

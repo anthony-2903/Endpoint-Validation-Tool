@@ -1,6 +1,6 @@
 # Web de APPTA
 
-Next.js + Tailwind CSS. Sitio estático con documentación y descarga del paquete Windows.
+Next.js + Tailwind CSS. Sitio estático con documentación y descarga del código fuente.
 
 ## Desarrollo
 
@@ -26,7 +26,7 @@ También puedes ejecutar directamente desde `website` con esta configuración al
 
 El archivo `wrangler.jsonc` publica los archivos estáticos de `out`. No necesita un servidor ni el adaptador OpenNext. El nombre configurado es `endpoint-validation-tool`: Wrangler exige nombres en minúsculas. Comprueba que coincida con el nombre del Worker en Cloudflare (no solamente el nombre del repositorio). Si renombras el Worker, actualiza también `name`. Workers Builds instala las dependencias en el directorio raíz del proyecto antes de compilar.
 
-Antes de reintentar, sube al repositorio `website` (incluido package-lock.json y wrangler.jsonc), `APPTA.exe`, `Baseline.json`, `README.txt` y `Assets`. El empaquetado necesita esos archivos del directorio padre, también en Cloudflare. No subas node_modules, out, Evidence ni Logs.
+El empaquetado necesita `website`, `Assets` y los fuentes de `Endpoint-Validation-Tool-main`, incluidos configuración, pruebas, herramientas y audios. No requiere un ejecutable. No subas node_modules, out, Evidence ni Logs.
 
 Comprobación local sin publicar: desde `website`, ejecuta `npm ci`, `npm run build` y `npm run deploy:check`.
 
@@ -45,18 +45,24 @@ Conecta este repositorio y utiliza:
 - Directorio de salida: `out`
 - Node.js: 22 o superior (`NODE_VERSION=22`)
 
-No necesita servidor Next.js ni credenciales de ServiceDesk. El sitio todavía no se ha publicado.
+No necesita servidor Next.js ni credenciales de ServiceDesk.
 
 ## Identidad visual
 
 Los logos originales de APPTA se guardan en `Assets`. El símbolo `icon-Appta.png` se utiliza en la cabecera, la vista de ejemplo y el icono PNG del navegador (`app/icon.png`). La portada utiliza `iconLH-Appta-Cfondo.png`; el pie de página presenta `iconLH-Appta.png` sin fondo sobre una superficie clara para conservar el contraste. No se alteran las imágenes. El proceso de compilación copia los logos a `public/brand`.
 
-## Descarga estándar
+## Descarga del código fuente
 
-La página muestra temporalmente `components/DownloadSection.tsx`, con descarga
-del paquete estándar, guía y archivo SHA-256. El checklist y el formulario
-están ocultos. El empaquetado sigue usando las entradas de la raíz; no se ha
-conectado `Endpoint-Validation-Tool-main` a la descarga.
+La página muestra `components/DownloadSection.tsx`, con descarga de fuentes,
+guía del proyecto y archivo SHA-256. El checklist y el formulario están ocultos.
+El empaquetado toma exclusivamente la selección de fuentes y recursos de
+`Endpoint-Validation-Tool-main`, conservando esa carpeta dentro del ZIP.
+
+Se incluyen `src`, `Tests`, las herramientas Python de `Tools`, los WAV y
+manifiestos de `Audio/Camila`, `build.py`, `Baseline.json`, `README.txt` y la
+configuración del proyecto. Se excluyen los ejecutables, Evidence, Logs,
+dependencias, carpetas de compilación y archivos fuera de las extensiones
+permitidas. El archivo es para desarrollo, no para ejecutar directamente APPTA.
 
 ## Descarga personalizada (pausada)
 
@@ -71,13 +77,21 @@ La web verifica el SHA-256 del ZIP estándar, lo abre en el navegador y genera u
 
 Los datos del formulario no se envían a un servidor ni se guardan para otros usuarios. El paquete personalizado no contiene instaladores y no actualiza copias existentes. Sigue siendo un sitio estático compatible con Cloudflare Workers. Sin JavaScript, se mantiene disponible el ZIP estándar.
 
-Verificación: `npm test` comprueba la conservación del ejecutable, los controles de seguridad y las reglas originales, así como los errores de descarga y validación. `npm run build` verifica la compilación y la exportación estática.
+Verificación: `npm test` comprueba la descarga de fuentes real y la función
+pausada de personalización con bytes simulados, sin utilizar ejecutables reales.
+`npm run build` verifica la compilación de la web y la exportación estática.
 
 ## Actualizar el paquete
 
-Mantén `APPTA.exe`, `Baseline.json`, `README.txt` y los logos de `Assets` en el repositorio padre. Antes de publicar una nueva versión, recompila APPTA con el flujo del proyecto y actualiza BaselineVersion. `npm run build` genera automáticamente el ZIP, el hash SHA-256 y los datos de versión; falla si falta un archivo. Los archivos generados se excluyen de Git.
+Mantén los fuentes y recursos en `Endpoint-Validation-Tool-main` y los logos en
+`Assets`. `npm run build` genera el ZIP del código fuente, su SHA-256, la guía y
+los datos de descarga antes de exportar la web. El nombre contiene la versión
+y un identificador de contenido. Retira los paquetes antiguos generados del
+directorio público. Los archivos generados se excluyen de Git.
 
-La versión visible procede de BaselineVersion: quien prepara la publicación debe comprobar que coincida con el ejecutable. El ZIP incluye el Baseline.json del repositorio; revisa sus valores antes de distribuirlo. Evidence y Logs nunca se incluyen en la descarga.
+La versión visible procede del `BaselineVersion` de la carpeta de escritorio;
+describe su configuración y no certifica un ejecutable. El ZIP incluye esa
+configuración sin modificarla. Evidence y Logs nunca se incluyen en la descarga.
 
 Validación local: `npm run build` y `npm run typecheck`. Para previsualizar el resultado estático: `npx serve out`.
 

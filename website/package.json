@@ -6,7 +6,7 @@
     "dev": "node scripts/package-release.mjs && next dev --hostname 127.0.0.1",
     "build": "node scripts/package-release.mjs && next build",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/package-release.mjs && node --experimental-strip-types --test tests/software-package.test.mjs",
+    "test": "node scripts/package-release.mjs && node --experimental-strip-types --test tests/*.test.mjs",
     "deploy": "wrangler deploy",
     "deploy:check": "wrangler deploy --dry-run"
   },

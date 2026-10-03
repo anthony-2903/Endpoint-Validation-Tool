@@ -36,14 +36,21 @@ personalización del paquete, `tests/` contiene sus pruebas y `scripts/`
 contiene el empaquetado actual. Los logos fuente permanecen en `Assets/`
 de la raíz porque el script web los lee desde allí.
 
-La web muestra temporalmente `components/DownloadSection.tsx`, con descarga
-estándar, SHA-256 y guía. Se conserva el código del checklist y del formulario
-en `components/DownloadConfigurator.tsx`, pero no se muestra. El empaquetado actual sigue
-leyendo `Baseline.json`, `README.txt` y `APPTA.exe` de la raíz del repositorio.
-Ese ejecutable ya faltaba antes de la reorganización; este trabajo no lo
-restaura ni cambia la descarga. La integración de un nuevo ZIP es una etapa
-posterior. Un ZIP destinado a usuarios deberá separar los archivos necesarios
-para ejecutar la aplicación de los fuentes, pruebas, Evidence y Logs.
+La web muestra `components/DownloadSection.tsx`, con descarga del código fuente,
+SHA-256 y guía del proyecto. Se conserva el código del checklist y del formulario
+en `components/DownloadConfigurator.tsx`, pero no se muestra.
+
+`scripts/package-release.mjs` toma el proyecto de `Endpoint-Validation-Tool-main/`.
+`scripts/source-package.mjs` selecciona archivos fuente y recursos mediante una
+lista de directorios y extensiones admitidos. El ZIP conserva esa carpeta como
+raíz e incluye fuentes C#, pruebas, herramientas Python, configuración y audios.
+Excluye ejecutables, Evidence, Logs, dependencias instaladas y archivos privados
+fuera de la selección. Los enlaces simbólicos dentro de la selección se rechazan.
+
+La web no empaqueta el ejecutable de la raíz ni el de la carpeta de escritorio.
+El nombre del ZIP contiene versión, `codigo-fuente` y una parte del hash de
+contenido para distinguirlo de la descarga anterior. Los ZIP obsoletos generados
+por el empaquetador se retiran de `public/downloads` durante la preparación.
 
 ## Documentación y diagnóstico
 

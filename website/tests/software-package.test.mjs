@@ -25,12 +25,13 @@ test("versions match the numeric format accepted by the Windows scanner", () => 
   assert.throws(() => combineSoftware(base, Array.from({ length: 41 }, (_, i) => ({ ...addition, Name: `App ${i}` }))), /hasta 40/);
 });
 
-test("custom ZIP keeps the released executable and all non-software requirements unchanged", async () => {
-  const release = JSON.parse(readFileSync(new URL("../app/release.json", import.meta.url), "utf8"));
-  const source = new Uint8Array(readFileSync(new URL(`../public/downloads/${release.name}`, import.meta.url)));
+test("custom ZIP keeps a simulated executable and all non-software requirements unchanged", async () => {
+  // Fixture de la función pausada: estos bytes no son un ejecutable real.
+  const baseline = JSON.parse(readFileSync(new URL("../../Endpoint-Validation-Tool-main/Baseline.json", import.meta.url), "utf8"));
+  const source = zipSync({ "APPTA.exe": strToU8("SIMULATED TEST DATA"), "Baseline.json": strToU8(JSON.stringify(baseline)), "README.txt": strToU8("Simulated guide") });
   const original = unzipSync(source);
   const oldBaseline = JSON.parse(strFromU8(original["Baseline.json"]));
-  const result = await createSoftwarePackage(source, [addition, { Name: "Example Optional App", MinimumVersion: "", Required: false }], release.sha256);
+  const result = await createSoftwarePackage(source, [addition, { Name: "Example Optional App", MinimumVersion: "", Required: false }], await sha256(source));
   const customized = unzipSync(result.archive);
   assert.deepEqual(customized["APPTA.exe"], original["APPTA.exe"]);
   assert.deepEqual(customized["README.txt"], original["README.txt"]);

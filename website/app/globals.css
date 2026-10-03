@@ -11,7 +11,6 @@
 html { scroll-behavior: smooth; scroll-padding-top: 100px; }
 body { margin: 0; background: #090f1c; color: #eef2f8; font-family: "Segoe UI", Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
 h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
-.brand-wordmark { font-family: Georgia, "Times New Roman", serif; }
 ::selection { background: #304e7c; color: #fff; }
 a, button, summary { -webkit-tap-highlight-color: transparent; }
 a:focus-visible, summary:focus-visible { outline: 2px solid #9ebcec; outline-offset: 5px; }

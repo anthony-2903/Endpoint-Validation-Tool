@@ -47,7 +47,11 @@ Conecta este repositorio y utiliza:
 
 No necesita servidor Next.js ni credenciales de ServiceDesk. El sitio todavía no se ha publicado.
 
-## Actualizar la descarga
+## Identidad visual
+
+Los logos originales de APPTA se guardan en `Assets`. El símbolo `icon-Appta.png` se utiliza en la cabecera, la vista de ejemplo y el icono PNG del navegador (`app/icon.png`). La portada utiliza `iconLH-Appta-Cfondo.png`; el pie de página presenta `iconLH-Appta.png` sin fondo sobre una superficie clara para conservar el contraste. No se alteran las imágenes. El proceso de compilación copia los logos a `public/brand`.
+
+## Actualizar el paquete
 
 Mantén `APPTA.exe`, `Baseline.json`, `README.txt` y los logos de `Assets` en el repositorio padre. Antes de publicar una nueva versión, recompila APPTA con el flujo del proyecto y actualiza BaselineVersion. `npm run build` genera automáticamente el ZIP, el hash SHA-256 y los datos de versión; falla si falta un archivo. Los archivos generados se excluyen de Git.
 

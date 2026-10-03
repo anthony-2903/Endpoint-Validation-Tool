@@ -30,7 +30,7 @@ a:focus-visible, summary:focus-visible { outline: 2px solid #9ebcec; outline-off
 .control-card { background: linear-gradient(150deg, #14243b55, #090f1c); transition: background .2s, border-color .2s; }
 .control-card:hover { background: #14243b; border-color: #526c94; }
 .download-panel { background: radial-gradient(ellipse at 90% 90%, #24579688, transparent 70%), #111f34; }
-.logo-tile { background: #f5f5f1; border-radius: 3px; padding: 5px 9px; }
+.logo-tile { width: 232px; height: 92px; flex-shrink: 0; background: #f5f5f1; border-radius: 6px; padding: 8px 12px; }
 summary::-webkit-details-marker { display: none; }
 @media (max-width: 640px) { .hero-art { width: 760px; right: -400px; opacity: .16; } }
 details[open] summary .plus { transform: rotate(45deg); }

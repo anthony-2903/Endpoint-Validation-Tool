@@ -1,6 +1,6 @@
 # Web de APPTA
 
-Next.js + Tailwind CSS. Sitio estático con documentación y descarga del código fuente.
+Next.js + Tailwind CSS. Sitio estático con documentación y descarga de la aplicación para Windows.
 
 ## Desarrollo
 
@@ -26,7 +26,7 @@ También puedes ejecutar directamente desde `website` con esta configuración al
 
 El archivo `wrangler.jsonc` publica los archivos estáticos de `out`. No necesita un servidor ni el adaptador OpenNext. El nombre configurado es `endpoint-validation-tool`: Wrangler exige nombres en minúsculas. Comprueba que coincida con el nombre del Worker en Cloudflare (no solamente el nombre del repositorio). Si renombras el Worker, actualiza también `name`. Workers Builds instala las dependencias en el directorio raíz del proyecto antes de compilar.
 
-El empaquetado necesita `website`, `Assets` y los fuentes de `Endpoint-Validation-Tool-main`, incluidos configuración, pruebas, herramientas y audios. No requiere un ejecutable. No subas node_modules, out, Evidence ni Logs.
+El empaquetado necesita `website`, `Assets` y los fuentes de `Endpoint-Validation-Tool-main`, incluidos configuración, pruebas, herramientas y audios. Requiere Endpoint-Validation-Tool-main/EndpointReadinessScanner.exe. No subas node_modules, out, Evidence ni Logs.
 
 Comprobación local sin publicar: desde `website`, ejecuta `npm ci`, `npm run build` y `npm run deploy:check`.
 
@@ -51,18 +51,16 @@ No necesita servidor Next.js ni credenciales de ServiceDesk.
 
 Los logos originales de APPTA se guardan en `Assets`. El símbolo `icon-Appta.png` se utiliza en la cabecera, la vista de ejemplo y el icono PNG del navegador (`app/icon.png`). La portada utiliza `iconLH-Appta-Cfondo.png`; el pie de página presenta `iconLH-Appta.png` sin fondo sobre una superficie clara para conservar el contraste. No se alteran las imágenes. El proceso de compilación copia los logos a `public/brand`.
 
-## Descarga del código fuente
+## Descarga para Windows
 
-La página muestra `components/DownloadSection.tsx`, con descarga de fuentes,
-guía del proyecto y archivo SHA-256. El checklist y el formulario están ocultos.
-El empaquetado toma exclusivamente la selección de fuentes y recursos de
-`Endpoint-Validation-Tool-main`, conservando esa carpeta dentro del ZIP.
+La descarga principal genera un ZIP con `EndpointReadinessScanner.exe`,
+`Baseline.json` y `README.txt` de `Endpoint-Validation-Tool-main`, sin modificar
+sus bytes. Extrae los tres archivos juntos antes de ejecutar la aplicación.
+No incluye Evidence ni Logs. La web ofrece la guía y el SHA-256 del paquete.
 
-Se incluyen `src`, `Tests`, las herramientas Python de `Tools`, los WAV y
-manifiestos de `Audio/Camila`, `build.py`, `Baseline.json`, `README.txt` y la
-configuración del proyecto. Se excluyen los ejecutables, Evidence, Logs,
-dependencias, carpetas de compilación y archivos fuera de las extensiones
-permitidas. El archivo es para desarrollo, no para ejecutar directamente APPTA.
+`npm run build` genera el ZIP antes de exportar la web. El nombre incluye la
+versión del baseline y un identificador de contenido. El ejecutable debe estar
+incluido en Git para que la compilación de Cloudflare pueda empaquetarlo.
 
 ## Descarga personalizada (pausada)
 
@@ -77,14 +75,14 @@ La web verifica el SHA-256 del ZIP estándar, lo abre en el navegador y genera u
 
 Los datos del formulario no se envían a un servidor ni se guardan para otros usuarios. El paquete personalizado no contiene instaladores y no actualiza copias existentes. Sigue siendo un sitio estático compatible con Cloudflare Workers. Sin JavaScript, se mantiene disponible el ZIP estándar.
 
-Verificación: `npm test` comprueba la descarga de fuentes real y la función
+Verificación: `npm test` comprueba la descarga de Windows real y la función
 pausada de personalización con bytes simulados, sin utilizar ejecutables reales.
 `npm run build` verifica la compilación de la web y la exportación estática.
 
 ## Actualizar el paquete
 
-Mantén los fuentes y recursos en `Endpoint-Validation-Tool-main` y los logos en
-`Assets`. `npm run build` genera el ZIP del código fuente, su SHA-256, la guía y
+Mantén el ejecutable, Baseline.json y README.txt en `Endpoint-Validation-Tool-main` y los logos en
+`Assets`. `npm run build` genera el ZIP para Windows, su SHA-256, la guía y
 los datos de descarga antes de exportar la web. El nombre contiene la versión
 y un identificador de contenido. Retira los paquetes antiguos generados del
 directorio público. Los archivos generados se excluyen de Git.

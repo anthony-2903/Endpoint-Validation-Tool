@@ -7,26 +7,18 @@ import { createHash } from "node:crypto";
 import { unzipSync, zipSync } from "fflate";
 import { collectSourceFiles, SOURCE_FOLDER } from "../scripts/source-package.mjs";
 
-test("source download preserves project content and excludes executable and execution data", () => {
+test("Windows download contains the original executable, configuration and guide", () => {
   const site = new URL("../", import.meta.url);
   const release = JSON.parse(readFileSync(new URL("app/release.json", site), "utf8"));
   const archive = readFileSync(new URL(`public/downloads/${release.name}`, site));
   const files = unzipSync(archive);
-  const prefix = `${SOURCE_FOLDER}/`;
-  assert.equal(release.kind, "source");
-  assert.equal(release.fileCount, Object.keys(files).length);
+  assert.equal(release.kind, "windows");
+  assert.equal(release.fileCount, 3);
+  assert.deepEqual(Object.keys(files).sort(), ["Baseline.json", "EndpointReadinessScanner.exe", "README.txt"]);
   assert.equal(createHash("sha256").update(archive).digest("hex"), release.sha256);
-  for (const name of Object.keys(files)) {
-    assert(name.startsWith(prefix));
-    assert(!/\.(exe|dll|msi|com|scr|zip)$/i.test(name), name);
-    assert(!/(?:^|\/)(?:Evidence|Logs|node_modules|\.git|__pycache__)(?:\/|$)/i.test(name), name);
-  }
-  for (const name of ["src/EndpointReadinessScanner.cs", "src/EndpointReadinessScanner.manifest", "Tests/WorkflowTests.cs", "Tools/generate_voice_assets.py", "build.py", "Baseline.json", "README.txt", "Audio/Camila/manifest.json"])
-    assert.deepEqual(Buffer.from(files[prefix + name]), readFileSync(new URL(`../../${SOURCE_FOLDER}/${name}`, import.meta.url)));
-  const manifest = JSON.parse(Buffer.from(files[prefix + "Audio/Camila/manifest.json"]).toString("utf8"));
-  assert.equal(Object.keys(manifest.clips).length, 49);
-  for (const [key, clip] of Object.entries(manifest.clips))
-    assert.equal(createHash("sha256").update(files[`${prefix}Audio/Camila/${key}.wav`]).digest("hex"), clip.sha256);
+  for (const name of Object.keys(files))
+    assert.deepEqual(Buffer.from(files[name]), readFileSync(new URL(`../../${SOURCE_FOLDER}/${name}`, import.meta.url)));
+  assert.equal(readFileSync(new URL(`public/downloads/${release.name}.sha256`, site), "utf8"), `${release.sha256}  ${release.name}\n`);
 });
 
 test("source collection does not include extra binaries, logs or private files placed inside source directories", () => {

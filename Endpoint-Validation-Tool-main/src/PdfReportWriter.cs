@@ -34,7 +34,7 @@ namespace EndpointReadinessScanner {
     void Build(Device d, IList<ScanResult> results, string version, string baseline, DateTime started, DateTime completed, int revalidations) {
       NewPage(true);
       Text(Margin, 30, "Validación de entrega", 21, true, Color.White);
-      Text(Margin, 62, "APPTA · v" + version, 10, false, Color.FromArgb(203, 213, 225));
+      Text(Margin, 62, "Endpoint Readiness Scanner · v" + version, 10, false, Color.FromArgb(203, 213, 225));
       y = 116;
       Text(Margin, y, "RESULTADO DE LA VALIDACIÓN", 8, true, Muted); y += 18;
       bool ready = ScanWorkflow.IsReady(results);
@@ -82,7 +82,7 @@ namespace EndpointReadinessScanner {
       for (int i = 0; i < pages.Count; i++) {
         page = pages[i];
         Line(Margin, 798, Width - Margin, Color.FromArgb(226, 232, 240));
-        Text(Margin, 810, Fit("APPTA | " + hostname, 7.5f, 410), 7.5f, false, Muted);
+        Text(Margin, 810, Fit("Endpoint Readiness Scanner | " + hostname, 7.5f, 410), 7.5f, false, Muted);
         Text(477, 810, "Página " + (i + 1) + " de " + pages.Count, 7.5f, false, Muted);
       }
     }

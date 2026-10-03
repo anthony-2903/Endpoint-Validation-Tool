@@ -1,0 +1,160 @@
+{
+  "BaselineVersion": "1.5.1",
+  "LocalAdministrators": {
+    "AllowedMembers": []
+  },
+  "BitLocker": {
+    "Required": true,
+    "MinimumEncryptionPercentage": 100,
+    "RequireProtection": true
+  },
+  "SecurityAgents": [
+    {
+      "Name": "Cortex XDR",
+      "ServiceName": "pmpsys",
+      "Required": true,
+      "MinimumVersion": ""
+    },
+    {
+      "Name": "GlobalProtect",
+      "ServiceName": "PanGPS",
+      "Required": true,
+      "MinimumVersion": ""
+    },
+    {
+      "Name": "Endpoint Central",
+      "ServiceName": "DesktopCentralAgent",
+      "Required": true,
+      "MinimumVersion": ""
+    },
+    {
+      "Name": "Intel EMA",
+      "ServiceName": "EMAService",
+      "Required": true,
+      "MinimumVersion": ""
+    },
+    {
+      "Name": "Qualys Cloud Agent",
+      "ServiceName": "QualysAgent",
+      "Required": false,
+      "MinimumVersion": ""
+    },
+    {
+      "Name": "ADSelfService Plus",
+      "ServiceName": "ADSelfServicePlusAgent",
+      "Required": false,
+      "MinimumVersion": ""
+    },
+    {
+      "Name": "HP Image Assistant",
+      "ServiceName": "",
+      "Required": false,
+      "MinimumVersion": ""
+    },
+    {
+      "Name": "HP Insight",
+      "ServiceName": "",
+      "Required": false,
+      "MinimumVersion": ""
+    },
+    {
+      "Name": "Antivirus Activo",
+      "ServiceName": "",
+      "Required": true,
+      "MinimumVersion": ""
+    },
+    {
+      "Name": "Firewall Activo",
+      "ServiceName": "",
+      "Required": true,
+      "MinimumVersion": ""
+    }
+  ],
+  "RequiredSoftware": [
+    {
+      "Name": "Adobe Acrobat Reader",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "Adobe AIR",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "Microsoft 365 / Office",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "SketchUp Viewer",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "Autodesk DWG TrueView",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "K-Lite Codec Pack",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "Huawei IdeaShare",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "Google Chrome",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "Google Earth Pro",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "Microsoft Teams",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "Webex",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "Power BI",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "Citrix Workspace",
+      "MinimumVersion": "",
+      "Required": true
+    },
+    {
+      "Name": "Xerox Workplace Cloud Client",
+      "MinimumVersion": "",
+      "Required": true
+    }
+  ],
+  "Windows": {
+    "Edition": "",
+    "MinimumBuild": "",
+    "MinimumUBR": 0,
+    "ApprovedKB": []
+  },
+  "WindowsUpdate": {
+    "Required": true,
+    "RequireNoPendingUpdates": true,
+    "RequireNoReboot": true
+  },
+  "CorporateWifi": {
+    "Required": true,
+    "Ssid": "MCP_INT_CORP"
+  }
+}

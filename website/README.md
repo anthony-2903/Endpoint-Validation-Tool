@@ -51,7 +51,19 @@ No necesita servidor Next.js ni credenciales de ServiceDesk. El sitio todavía n
 
 Los logos originales de APPTA se guardan en `Assets`. El símbolo `icon-Appta.png` se utiliza en la cabecera, la vista de ejemplo y el icono PNG del navegador (`app/icon.png`). La portada utiliza `iconLH-Appta-Cfondo.png`; el pie de página presenta `iconLH-Appta.png` sin fondo sobre una superficie clara para conservar el contraste. No se alteran las imágenes. El proceso de compilación copia los logos a `public/brand`.
 
-## Descarga personalizada
+## Descarga estándar
+
+La página muestra temporalmente `components/DownloadSection.tsx`, con descarga
+del paquete estándar, guía y archivo SHA-256. El checklist y el formulario
+están ocultos. El empaquetado sigue usando las entradas de la raíz; no se ha
+conectado `Endpoint-Validation-Tool-main` a la descarga.
+
+## Descarga personalizada (pausada)
+
+Se conserva `components/DownloadConfigurator.tsx`, su lógica en
+`lib/software-package.ts` y sus pruebas para poder recuperar la personalización.
+La página actual no importa ni muestra ese componente. El siguiente apartado
+describe el funcionamiento conservado, actualmente fuera de la interfaz.
 
 La sección de descarga incluye un checklist de software adicional y un formulario para agregar aplicaciones con nombre, versión mínima opcional y obligatoriedad. El software predeterminado proviene de `Baseline.json`, se muestra bloqueado y se conserva íntegro. Las sugerencias adicionales están en `components/DownloadConfigurator.tsx`.
 

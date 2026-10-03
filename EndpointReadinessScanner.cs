@@ -1,4 +1,4 @@
-// Endpoint Readiness Scanner v1.5.1. Native .NET Framework Windows Forms application.
+// APPTA v1.5.1. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -96,6 +96,14 @@ namespace EndpointReadinessScanner {
   #region Custom UI Controls
 
   public class HeaderPanel : Panel {
+    private readonly Image indra = LoadLogo("Indra");
+    private readonly Image chalco = LoadLogo("Chalco");
+    private static Image LoadLogo(string name) {
+      using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("EndpointReadinessScanner.Brand." + name + ".png")) {
+        if (stream == null) throw new InvalidOperationException("Falta el logo integrado de " + name + ". Revise los recursos de compilación.");
+        using (var source = Image.FromStream(stream)) return new Bitmap(source);
+      }
+    }
     public HeaderPanel() {
       DoubleBuffered = true;
       BackColor = Color.FromArgb(15, 23, 42);
@@ -111,6 +119,32 @@ namespace EndpointReadinessScanner {
       using (Pen p = new Pen(Color.FromArgb(59, 130, 246), 2)) {
         e.Graphics.DrawLine(p, 0, Height - 1, Width, Height - 1);
       }
+      e.Graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+      DrawLogo(e.Graphics, indra, new Rectangle(16, 12, 180, 62), new Rectangle(165, 145, 1010, 240));
+      DrawLogo(e.Graphics, chalco, new Rectangle(Width - 88, 8, 72, 70), new Rectangle(0, 0, chalco.Width, chalco.Height));
+    }
+    private static void DrawLogo(Graphics graphics, Image logo, Rectangle card, Rectangle source) {
+      // Capas redondeadas de opacidad creciente suavizan el borde sobre el azul.
+      for (int inset = 0; inset <= 6; inset++) {
+        Rectangle box = Rectangle.Inflate(card, -inset, -inset);
+        int radius = Math.Max(3, 10 - inset);
+        using (var path = new GraphicsPath()) {
+          path.AddArc(box.Left, box.Top, radius * 2, radius * 2, 180, 90);
+          path.AddArc(box.Right - radius * 2, box.Top, radius * 2, radius * 2, 270, 90);
+          path.AddArc(box.Right - radius * 2, box.Bottom - radius * 2, radius * 2, radius * 2, 0, 90);
+          path.AddArc(box.Left, box.Bottom - radius * 2, radius * 2, radius * 2, 90, 90);
+          path.CloseFigure();
+          using (var brush = new SolidBrush(Color.FromArgb(inset == 6 ? 255 : 20 + inset * 18, Color.White)))
+            graphics.FillPath(brush, path);
+        }
+      }
+      float scale = Math.Min((card.Width - 24f) / source.Width, (card.Height - 24f) / source.Height);
+      float width = source.Width * scale, height = source.Height * scale;
+      graphics.DrawImage(logo, new RectangleF(card.X + (card.Width - width) / 2, card.Y + (card.Height - height) / 2, width, height), source, GraphicsUnit.Pixel);
+    }
+    protected override void Dispose(bool disposing) {
+      if (disposing) { indra.Dispose(); chalco.Dispose(); }
+      base.Dispose(disposing);
     }
   }
 
@@ -203,7 +237,7 @@ namespace EndpointReadinessScanner {
         Application.Run(new ScannerForm());
       } catch (Exception ex) {
         try { File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs", "StartupErrors.log"), DateTime.Now.ToString("s") + " " + ex + Environment.NewLine); } catch { }
-        MessageBox.Show("No se pudo iniciar Endpoint Readiness Scanner. Revise Logs\\StartupErrors.log.\r\n\r\n" + ex.Message, "Error de inicio", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        MessageBox.Show("No se pudo iniciar APPTA. Revise Logs\\StartupErrors.log.\r\n\r\n" + ex.Message, "Error de inicio", MessageBoxButtons.OK, MessageBoxIcon.Error);
       }
     }
   }
@@ -261,7 +295,7 @@ namespace EndpointReadinessScanner {
       voice = new ScanVoiceAnnouncer(message => Log("VOZ: " + message));
       FormClosed += (s, e) => voice.Dispose();
       root = Path.GetDirectoryName(Application.ExecutablePath);
-      Text = "Endpoint Readiness Scanner v" + Version;
+      Text = "APPTA v" + Version;
       Size = new Size(1100, 780);
       MinimumSize = new Size(880, 620);
       StartPosition = FormStartPosition.CenterScreen;
@@ -274,11 +308,11 @@ namespace EndpointReadinessScanner {
 
       // 1. CABECERA PRINCIPAL (Fondo oscuro de alto contraste)
       header.Dock = DockStyle.None;
-      header.Height = 72;
+      header.Height = 88;
       header.Padding = new Padding(22, 10, 22, 10);
 
       var productName = new Label {
-        Text = "Endpoint Readiness Scanner",
+        Text = "APPTA",
         ForeColor = Color.White,
         BackColor = Color.Transparent,
         Font = new Font("Segoe UI", 18, FontStyle.Bold),
@@ -307,7 +341,15 @@ namespace EndpointReadinessScanner {
       header.Controls.Add(productName);
       header.Controls.Add(subtitle);
       header.Controls.Add(versionBadge);
-      header.Resize += (s, e) => versionBadge.Location = new Point(Math.Max(20, header.ClientSize.Width - versionBadge.Width - 22), 16);
+      Action arrangeHeader = () => {
+        int center = 208 + Math.Max(0, header.ClientSize.Width - 312) / 2;
+        productName.Location = new Point(center - productName.Width / 2, 8);
+        subtitle.Location = new Point(center - subtitle.Width / 2, 39);
+        versionBadge.Location = new Point(center - versionBadge.Width / 2, 59);
+        header.Invalidate();
+      };
+      header.Resize += (s, e) => arrangeHeader();
+      arrangeHeader();
       Controls.Add(header);
 
       // 2. PANEL DE DATOS DEL EQUIPO (8 mini-tarjetas adaptables al 100% del ancho)
@@ -457,7 +499,7 @@ namespace EndpointReadinessScanner {
 
       // Organización Responsiva de Controles en Pantalla
       Action arrangeLayout = () => {
-        int hHeader = 72, hInfo = 104, hFooter = 160;
+        int hHeader = 88, hInfo = 104, hFooter = 160;
         header.Bounds = new Rectangle(0, 0, ClientSize.Width, hHeader);
         info.Bounds = new Rectangle(0, hHeader, ClientSize.Width, hInfo);
         body.Bounds = new Rectangle(0, hHeader + hInfo, ClientSize.Width, Math.Max(100, ClientSize.Height - hHeader - hInfo - hFooter));
@@ -1409,9 +1451,9 @@ namespace EndpointReadinessScanner {
       if (evidenceFolder == null) evidenceFolder = Path.Combine(root, "Evidence", now.ToString("yyyy"), now.ToString("MM"), serial + "_" + now.ToString("yyyyMMdd_HHmmss"));
       Directory.CreateDirectory(evidenceFolder);
       string final = ScanWorkflow.IsReady(results) ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA";
-      var data = new { Scanner = new { Name = "Endpoint Readiness Scanner", Version }, BaselineVersion = baseline.BaselineVersion, Device = device, Execution = new { Date = started.ToString("yyyy-MM-dd"), Time = started.ToString("HH:mm:ss"), LastCompleted = now.ToString("s"), Revalidations = revalidations }, Results = results, FinalResult = final };
+      var data = new { Scanner = new { Name = "APPTA", Version }, BaselineVersion = baseline.BaselineVersion, Device = device, Execution = new { Date = started.ToString("yyyy-MM-dd"), Time = started.ToString("HH:mm:ss"), LastCompleted = now.ToString("s"), Revalidations = revalidations }, Results = results, FinalResult = final };
       File.WriteAllText(Path.Combine(evidenceFolder, "Resultado.json"), new JavaScriptSerializer().Serialize(data), Encoding.UTF8);
-      File.WriteAllLines(Path.Combine(evidenceFolder, "Resumen.txt"), new[] { "Endpoint Readiness Scanner " + Version, "Equipo: " + device.Hostname, "Marca: " + device.Manufacturer, "Modelo: " + device.Model, "Tipo: " + device.SystemType, "Serial: " + device.Serial, "Usuario: " + device.User, "Fecha Validación: " + device.ValidationDate, "Resultado: " + final, "" }.Concat(results.Select(r => "[" + r.Status + "] " + r.Name + " - " + r.Problem)), Encoding.UTF8);
+      File.WriteAllLines(Path.Combine(evidenceFolder, "Resumen.txt"), new[] { "APPTA " + Version, "Equipo: " + device.Hostname, "Marca: " + device.Manufacturer, "Modelo: " + device.Model, "Tipo: " + device.SystemType, "Serial: " + device.Serial, "Usuario: " + device.User, "Fecha Validación: " + device.ValidationDate, "Resultado: " + final, "" }.Concat(results.Select(r => "[" + r.Status + "] " + r.Name + " - " + r.Problem)), Encoding.UTF8);
       File.WriteAllText(Path.Combine(evidenceFolder, "Auditoria.log"), "Inicio: " + started.ToString("s") + "\r\nFin: " + DateTime.Now.ToString("s") + "\r\nResultado: " + final, Encoding.UTF8);
       pdfPath = Path.Combine(evidenceFolder, "Reporte.pdf");
       PdfReportWriter.Save(pdfPath, device, results, Version, baseline.BaselineVersion, started, now, revalidations);

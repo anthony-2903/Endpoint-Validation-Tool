@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@theme {
+  --color-navy: #9ebcec;
+  --color-ink: #eef2f8;
+  --color-muted: #a0adbf;
+  --color-surface: #0e1726;
+  --color-panel: #121f33;
+  --color-line: #29374c;
+}
+:root { color-scheme: dark; }
+html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+body { margin: 0; background: #090f1c; color: #eef2f8; font-family: "Segoe UI", Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+.brand-wordmark { font-family: Georgia, "Times New Roman", serif; }
+::selection { background: #304e7c; color: #fff; }
+a, button, summary { -webkit-tap-highlight-color: transparent; }
+a:focus-visible, summary:focus-visible { outline: 2px solid #9ebcec; outline-offset: 5px; }
+.site-header { background: #090f1ced; }
+.hero { background: radial-gradient(ellipse at 76% 48%, #285aa066, transparent 52%), linear-gradient(115deg, #090f1c 25%, #122b50 100%); }
+.hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 70%, #090f1c); }
+.hero-art { position: absolute; width: 1000px; height: 900px; top: -100px; right: -120px; color: #88ace0; opacity: .23; pointer-events: none; }
+.hero-copy { position: relative; z-index: 1; }
+.hero h1 { font-size: clamp(48px, 5.4vw, 76px); letter-spacing: -.045em; line-height: 1.06; }
+.hero h1 em { color: #bfd2ef; font-weight: 400; }
+.download-button { border: 1px solid #edf2fa; background: #edf2fa; color: #122b50; border-radius: 3px; }
+.download-button:hover { background: #d0dff5; border-color: #d0dff5; }
+.scan-preview { position: relative; z-index: 1; box-shadow: 0 30px 100px #0006; background: #101c30eb; backdrop-filter: blur(12px); }
+.scan-preview h2, .scan-preview h3 { font-family: "Segoe UI", Arial, sans-serif; }
+.section-label { display: flex; align-items: center; gap: 12px; }
+.section-label::before { content: ""; width: 24px; height: 1px; background: #799ac9; }
+.control-card { background: linear-gradient(150deg, #14243b55, #090f1c); transition: background .2s, border-color .2s; }
+.control-card:hover { background: #14243b; border-color: #526c94; }
+.download-panel { background: radial-gradient(ellipse at 90% 90%, #24579688, transparent 70%), #111f34; }
+.logo-tile { background: #f5f5f1; border-radius: 3px; padding: 5px 9px; }
+summary::-webkit-details-marker { display: none; }
+@media (max-width: 640px) { .hero-art { width: 760px; right: -400px; opacity: .16; } }
+details[open] summary .plus { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

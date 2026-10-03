@@ -1,0 +1,9 @@
+{
+  "$schema": "./website/node_modules/wrangler/config-schema.json",
+  "name": "endpoint-validation-tool",
+  "compatibility_date": "2026-10-03",
+  "assets": {
+    "directory": "./website/out",
+    "not_found_handling": "404-page"
+  }
+}

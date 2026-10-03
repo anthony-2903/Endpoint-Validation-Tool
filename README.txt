@@ -1,11 +1,14 @@
-ENDPOINT READINESS SCANNER v1.5.1
+APPTA v1.5.1
+
+IDENTIDAD VISUAL
+APPTA muestra los logos de Indra Group y Chalco en los extremos de la cabecera azul, sobre fondos blancos con bordes redondeados y difuminados. El efecto se dibuja en la interfaz y conserva las imágenes originales. Los logos se integran en el ejecutable durante la compilación desde Assets\Indra.png y Assets\Chalco.png; no es necesario distribuir la carpeta Assets. El nombre APPTA también aparece en la ventana y en los reportes PDF, JSON y de texto.
 
 PROPÓSITO
 Scanner local, sin remediación, para que personal N2 valide siete controles críticos antes de entregar un equipo Windows: Administradores locales, BitLocker, agentes de seguridad, software base, Windows/KB, Windows Update y conexión Wi-Fi corporativa.
 
 REQUISITOS Y EJECUCIÓN
 - Windows con .NET Framework 4.x (incluido en Windows 10 y Windows 11).
-- Ejecute EndpointReadinessScanner.exe. Es una aplicación de escritorio; no utiliza PowerShell.
+- Ejecute APPTA.exe. Es una aplicación de escritorio; no utiliza PowerShell.
 - El ejecutable solicita permisos administrativos mediante UAC al iniciarse. Acéptelos para realizar la validación completa.
 - No se instala software ni se modifica la configuración del equipo.
 
@@ -18,7 +21,7 @@ Los estados son OK, FALLA, ADVERTENCIA y NO EVALUADO. La lista muestra un icono:
 ANUNCIO DE VOZ AL FINALIZAR
 Al terminar, la aplicación anuncia cuántos controles están completos, nombra los controles con FALLA, ADVERTENCIA o NO EVALUADO y cierra indicando si el equipo está apto para entrega. El total se obtiene de los resultados del escaneo; actualmente son siete controles.
 Ejemplo: "La revisión del equipo ha terminado. 4 de 7 controles están completos. Se encontraron fallas en estos controles. BitLocker. Hay advertencias en los siguientes controles. Actualizaciones de Windows. No fue posible evaluar estos controles. Wifi corporativa. El equipo no está apto para entrega."
-La voz principal es Camila Neural (español de Perú). Sus 49 audios pregrabados están integrados en EndpointReadinessScanner.exe y se reproducen con SoundPlayer, sin internet, PowerShell, CMD ni instalación de voces en cada dispositivo. Hay conteos completos para uno a siete controles, nombres de controles, encabezados por estado y resultados finales.
+La voz principal es Camila Neural (español de Perú). Sus 49 audios pregrabados están integrados en APPTA.exe y se reproducen con SoundPlayer, sin internet, PowerShell, CMD ni instalación de voces en cada dispositivo. Hay conteos completos para uno a siete controles, nombres de controles, encabezados por estado y resultados finales.
 Los audios se generaron una vez durante el desarrollo usando el servicio de voz de Microsoft Edge. El scanner no llama a ese servicio ni envía resultados del equipo. Solo se necesita una salida de audio disponible y volumen audible en Windows. Los errores de audio no cambian el resultado del escaneo.
 Si en el futuro se agregan controles sin grabación, o falla la reproducción grabada, se conserva System.Speech como respaldo local; esa voz puede sonar sintética. La generación de los resultados normales actuales usa los audios integrados de Camila.
 La reproducción es asíncrona y se detiene al iniciar otro escaneo o cerrar la aplicación. Si el escaneo se interrumpe, se anuncia que no se pudo completar y que el equipo no está apto.
@@ -40,7 +43,7 @@ Si Baseline.json cambió o el equipo no coincide con el escaneo previo, se requi
 ABRIR PDF utiliza una copia temporal para que el lector no bloquee Reporte.pdf dentro de Evidence al revalidar o iniciar otro escaneo. Las copias desbloqueadas se eliminan al abrir otro reporte. Si un reporte anterior fue abierto directamente desde Evidence y sigue bloqueado, el nuevo escaneo continúa; su eliminación se reintenta en el siguiente escaneo completo cuando el lector lo libere.
 
 ESTRUCTURA
-EndpointReadinessScanner.exe  Aplicación gráfica de escritorio
+APPTA.exe  Aplicación gráfica de escritorio
 EndpointReadinessScanner.cs  Código fuente de la aplicación
 NativeSecurityChecks.cs  Consultas nativas de seguridad y Wi-Fi
 ControlDetailsView.cs  Presentación del expediente del control seleccionado
@@ -75,8 +78,8 @@ Pruebas aisladas: python build.py --test
 Pruebas y consultas nativas de solo lectura: python build.py --test --native-smoke
 Pruebas y muestra de voz en un WAV, sin reproducirlo: python build.py --test --voice-preview ruta\ResumenVoz.wav
 Pruebas y reportes PDF de muestra con datos ficticios: python build.py --test --pdf-preview ruta\Reporte.pdf
-Las pruebas no inician el escaneo completo ni eliminan evidencia. La compilación actualiza EndpointReadinessScanner.exe, el único ejecutable distribuido para la versión 1.5.1.
-No hace falta copiar Audio\Camila\ a los equipos: los audios se incrustan al compilar. Para ejecutar el scanner, distribuya EndpointReadinessScanner.exe y Baseline.json juntos.
+Las pruebas no inician el escaneo completo ni eliminan evidencia. La compilación actualiza APPTA.exe, el único ejecutable distribuido para la versión 1.5.1.
+No hace falta copiar Audio\Camila\ a los equipos: los audios se incrustan al compilar. Para ejecutar el scanner, distribuya APPTA.exe y Baseline.json juntos.
 
 REGENERACIÓN OPCIONAL DE LA VOZ (SOLO DESARROLLO)
 La compilación normal usa las grabaciones existentes y no requiere internet ni librerías adicionales de audio. Para regenerarlas, el script Tools\generate_voice_assets.py necesita internet, edge-tts 7.2.8 e imageio-ffmpeg 0.6.0. Esas librerías y FFmpeg no forman parte del scanner ni se ejecutan en los equipos escaneados.

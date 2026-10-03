@@ -78,7 +78,7 @@ export default function Home() {
         <div className="grid justify-items-center gap-6 md:grid-cols-3">
           <a href="#" aria-label="APPTA, volver al inicio" className="logo-tile block"><img src="/brand/iconLH-Appta.png" alt="APPTA · Escáner de seguridad" width={633} height={230} loading="lazy" className="h-full w-full object-contain"/></a>
           <div className="logo-tile"><img src="/brand/Indra.png" alt="Indra Group" loading="lazy" className="h-full w-full object-contain"/></div>
-          <div className="logo-tile"><img src="/brand/Chalco.png" alt="Chalco" loading="lazy" className="h-full w-full object-contain"/></div>
+          <div className="logo-tile"><img src="/brand/Chinalco.png" alt="Chinalco" loading="lazy" className="h-full w-full object-contain"/></div>
         </div>
         <div className="mt-6 flex flex-col items-center justify-between gap-3 text-center text-xs text-muted md:flex-row md:text-left"><p>Validación de equipos antes de la entrega.</p><p>APPTA {release.version} · Centro de descargas</p></div>
       </div>

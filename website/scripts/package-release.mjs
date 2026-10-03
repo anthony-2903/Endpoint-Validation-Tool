@@ -22,6 +22,7 @@ copyFileSync(resolve(root, "README.txt"), resolve(site, "public/downloads/Guia-A
 const sha256 = createHash("sha256").update(archive).digest("hex");
 writeFileSync(resolve(site, "public/downloads", `${name}.sha256`), `${sha256}  ${name}\n`);
 writeFileSync(resolve(site, "app/release.json"), JSON.stringify({ version, name, size: `${(archive.length / 1048576).toFixed(1)} MB`, sha256 }, null, 2));
+writeFileSync(resolve(site, "app/software-catalog.json"), JSON.stringify(baseline.RequiredSoftware, null, 2));
 for (const logo of ["Indra.png", "Chinalco.png", "icon-Appta.png", "iconLH-Appta.png", "iconLH-Appta-Cfondo.png"])
   copyFileSync(resolve(root, "Assets", logo), resolve(site, "public/brand", logo));
 console.log(`Paquete listo: ${name} (${archive.length} bytes)`);

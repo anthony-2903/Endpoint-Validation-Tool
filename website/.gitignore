@@ -5,4 +5,5 @@ out/
 public/downloads/
 public/brand/
 app/release.json
+app/software-catalog.json
 .wrangler/

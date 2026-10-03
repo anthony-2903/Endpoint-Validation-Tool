@@ -51,6 +51,16 @@ No necesita servidor Next.js ni credenciales de ServiceDesk. El sitio todavía n
 
 Los logos originales de APPTA se guardan en `Assets`. El símbolo `icon-Appta.png` se utiliza en la cabecera, la vista de ejemplo y el icono PNG del navegador (`app/icon.png`). La portada utiliza `iconLH-Appta-Cfondo.png`; el pie de página presenta `iconLH-Appta.png` sin fondo sobre una superficie clara para conservar el contraste. No se alteran las imágenes. El proceso de compilación copia los logos a `public/brand`.
 
+## Descarga personalizada
+
+La sección de descarga incluye un checklist de software adicional y un formulario para agregar aplicaciones con nombre, versión mínima opcional y obligatoriedad. El software predeterminado proviene de `Baseline.json`, se muestra bloqueado y se conserva íntegro. Las sugerencias adicionales están en `components/DownloadConfigurator.tsx`.
+
+La web verifica el SHA-256 del ZIP estándar, lo abre en el navegador y genera un nuevo ZIP con `RequiredSoftware` ampliado. Conserva el ejecutable, la guía y todas las demás reglas. La versión de configuración incluye `-personalizado-` y un identificador de contenido para distinguirla en los reportes; también agrega `Software-personalizado.txt`. El formulario rechaza duplicados, nombres inválidos y versiones incompatibles con `System.Version` (entre 2 y 4 componentes numéricos). Permite hasta 40 aplicaciones adicionales.
+
+Los datos del formulario no se envían a un servidor ni se guardan para otros usuarios. El paquete personalizado no contiene instaladores y no actualiza copias existentes. Sigue siendo un sitio estático compatible con Cloudflare Workers. Sin JavaScript, se mantiene disponible el ZIP estándar.
+
+Verificación: `npm test` comprueba la conservación del ejecutable, los controles de seguridad y las reglas originales, así como los errores de descarga y validación. `npm run build` verifica la compilación y la exportación estática.
+
 ## Actualizar el paquete
 
 Mantén `APPTA.exe`, `Baseline.json`, `README.txt` y los logos de `Assets` en el repositorio padre. Antes de publicar una nueva versión, recompila APPTA con el flujo del proyecto y actualiza BaselineVersion. `npm run build` genera automáticamente el ZIP, el hash SHA-256 y los datos de versión; falla si falta un archivo. Los archivos generados se excluyen de Git.

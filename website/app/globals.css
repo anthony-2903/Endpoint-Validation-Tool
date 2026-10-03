@@ -13,7 +13,7 @@ body { margin: 0; background: #090f1c; color: #eef2f8; font-family: "Segoe UI", 
 h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
 ::selection { background: #304e7c; color: #fff; }
 a, button, summary { -webkit-tap-highlight-color: transparent; }
-a:focus-visible, summary:focus-visible { outline: 2px solid #9ebcec; outline-offset: 5px; }
+a:focus-visible, button:focus-visible, input[type="checkbox"]:focus-visible, summary:focus-visible { outline: 2px solid #9ebcec; outline-offset: 5px; }
 .site-header { background: #090f1ced; }
 .hero { background: radial-gradient(ellipse at 76% 48%, #285aa066, transparent 52%), linear-gradient(115deg, #090f1c 25%, #122b50 100%); }
 .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 70%, #090f1c); }

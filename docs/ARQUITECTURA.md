@@ -1,64 +1,88 @@
-# Arquitectura del repositorio
+# Arquitectura del repositorio — 1.6.5
 
 ## Escritorio
 
-`Endpoint-Validation-Tool-main/` es el proyecto principal de escritorio.
-`build.py` resuelve sus entradas desde esa carpeta, independientemente del
-directorio desde el que se invoque. Los fuentes están en `src/`, las pruebas
-en `Tests/` y los audios de compilación en `Audio/Camila/`.
+`Endpoint-Validation-Tool-main/` es el proyecto principal. `build.py` resuelve sus
+entradas desde esa carpeta, independientemente del directorio de invocación. Compila
+con el compilador de .NET Framework de Windows, integra el baseline y los 49 audios.
 
-| Fuente dentro de `src/` | Responsabilidad actual |
+| Fuente dentro de src | Responsabilidad |
 | --- | --- |
-| `EndpointReadinessScanner.cs` | Inicio, interfaz Windows Forms, coordinación del escaneo y comprobaciones principales |
-| `NativeSecurityChecks.cs` | Consultas nativas de seguridad y Wi-Fi |
-| `ControlDetailsView.cs` | Presentación del detalle de cada control |
-| `ScanWorkflow.cs` | Evaluación del resultado y revalidación de pendientes |
-| `PdfReportWriter.cs` | Generación del reporte PDF |
-| `PdfReportOpener.cs` | Apertura del PDF y manejo de copias temporales |
-| `ScanVoiceAnnouncer.cs` | Coordinación de los anuncios de voz |
-| `RecordedVoicePack.cs` | Composición de los audios integrados |
-| `EndpointReadinessScanner.manifest` | Privilegios solicitados por la aplicación |
+| EndpointReadinessScanner.cs | Interfaz Windows Forms, coordinación y consultas principales |
+| SecurityPolicy.cs | Identidad del baseline, validación de reglas y decisiones de seguridad |
+| EvidenceStore.cs | Directorios privados, historial de evidencia y manifiesto de hashes |
+| DesktopLauncher.cs | Apertura de evidencia mediante el escritorio sin elevación |
+| NativeSecurityChecks.cs | Consultas nativas de antivirus, firewall y Wi-Fi |
+| ControlDetailsView.cs | Presentación del detalle de cada control |
+| ScanWorkflow.cs | Evaluación con límite de espera y revalidación completa antes del APTO |
+| PdfReportWriter.cs | Generación del reporte PDF |
+| PdfReportOpener.cs | Delegación de apertura de PDF al escritorio |
+| AssemblyInfo.cs | Metadatos y versión del ejecutable |
+| ScanVoiceAnnouncer.cs | Coordinación de los anuncios de voz |
+| RecordedVoicePack.cs | Composición de los audios integrados |
+| EndpointReadinessScanner.manifest | Solicitud de elevación UAC |
 
-La reorganización física no divide todavía la clase principal ni cambia sus
-comprobaciones. El ejecutable existente permanece junto a `Baseline.json`:
-la aplicación busca su configuración y escribe `Evidence/` y `Logs/` en ese
-directorio. Esas carpetas contienen datos de ejecución, no código fuente,
-y permanecen excluidas de Git.
+La interfaz todavía se ejecuta con elevación: separar una interfaz sin privilegios
+y un helper limitado es una mejora de arquitectura pendiente. La apertura de PDF
+no busca ejecutables en carpetas de usuario ni hereda la elevación del escáner.
+Si no consigue delegar al escritorio, informa la ruta para apertura manual.
 
-`Tools/generate_voice_assets.py` dentro del proyecto de escritorio es una
-herramienta de desarrollo; no forma parte de la ejecución del escáner.
+`Baseline.json` externo debe coincidir byte a byte, por SHA-256, con el recurso de la
+compilación antes de escanear. Para cambiar requisitos se genera una nueva compilación.
+El pin integrado no certifica aprobación de TI: se necesita firma y distribución protegida.
+La regla `Baseline.json -text` en `.gitattributes` conserva sus bytes exactos al subirlos
+y descargarlos con Git; evita que la conversión CRLF/LF rompa el pin o el empaquetado web.
+
+Cada escaneo o revalidación usa una carpeta nueva en
+`%LOCALAPPDATA%\EndpointReadinessScanner\Evidence\AAAA\MM\SERIAL_FECHA_ID`.
+Logs vive bajo la misma raíz de datos. Se restringen permisos al ejecutor y SYSTEM,
+y se rechazan rutas con reparse points. No se borra el historial. Los hashes de
+Integrity.json permiten comparar cambios frente a una copia confiable; el manifiesto
+no está firmado y el propietario conserva capacidad de modificar los archivos.
+
+`Tools/generate_voice_assets.py` es de desarrollo. `Tools/sign_release.ps1` firma
+el EXE con un certificado seleccionado en CurrentUser\My; no instala confianza.
 
 ## Web
 
-`website/` contiene la aplicación Next.js y Tailwind. `app/` define las páginas,
-`components/` contiene el configurador de descarga, `lib/` maneja la
-personalización del paquete, `tests/` contiene sus pruebas y `scripts/`
-contiene el empaquetado actual. Los logos fuente permanecen en `Assets/`
-de la raíz porque el script web los lee desde allí.
+`website/` contiene Next.js y Tailwind, exportados estáticamente a `website/out`.
+La descarga visible usa `components/DownloadSection.tsx`. El empaquetador toma solo
+EndpointReadinessScanner.exe, Baseline.json y README.txt del proyecto de escritorio.
+Comprueba que el binario contenga los bytes del baseline antes de generar el ZIP.
+Esto evita errores de empaquetado; no verifica confianza del editor ni ausencia de malware.
 
-La web muestra `components/DownloadSection.tsx`, con descarga del código fuente,
-SHA-256 y guía del proyecto. Se conserva el código del checklist y del formulario
-en `components/DownloadConfigurator.tsx`, pero no se muestra.
+El ZIP y su SHA-256 tienen nombre de versión y contenido. Los archivos generados y
+los paquetes anteriores generados se gestionan en public/downloads; no incluyen evidencia,
+logs ni claves privadas. Firma primero y empaqueta después para conservar los bytes firmados.
 
-`scripts/package-release.mjs` toma el proyecto de `Endpoint-Validation-Tool-main/`.
-`scripts/source-package.mjs` selecciona archivos fuente y recursos mediante una
-lista de directorios y extensiones admitidos. El ZIP conserva esa carpeta como
-raíz e incluye fuentes C#, pruebas, herramientas Python, configuración y audios.
-Excluye ejecutables, Evidence, Logs, dependencias instaladas y archivos privados
-fuera de la selección. Los enlaces simbólicos dentro de la selección se rechazan.
+DownloadConfigurator.tsx, lib/software-package.ts y scripts/source-package.mjs se
+conservan para desarrollo y pruebas. El configurador no está publicado en la página y
+un baseline personalizado sería rechazado por el ejecutable 1.6.5 sin recompilación.
 
-La web no empaqueta el ejecutable de la raíz ni el de la carpeta de escritorio.
-El nombre del ZIP contiene versión, `codigo-fuente` y una parte del hash de
-contenido para distinguirlo de la descarga anterior. Los ZIP obsoletos generados
-por el empaquetador se retiran de `public/downloads` durante la preparación.
+Los logos fuente están en Assets. wrangler.jsonc publica website/out desde la raíz;
+website/wrangler.jsonc ofrece el flujo alternativo desde website.
 
 ## Documentación y diagnóstico
 
-`README.md` es el mapa inicial del repositorio. `docs/` contiene esta descripción
-y el diagnóstico de la cuarentena. `Tools/Diagnostics/` contiene la herramienta
-que compara los binarios históricos de Git en memoria, sin ejecutarlos ni
-restaurarlos al disco.
+README.md es el mapa del repositorio. docs contiene la arquitectura, correcciones,
+firma y revisiones históricas, que mantienen sus fechas y artefactos originales.
+Tools/Diagnostics compara binarios históricos como bytes sin ejecutarlos.
+Los Baseline.json y README.txt heredados de la raíz son referencias, no entradas del ZIP.
 
-Las configuraciones de Git y del editor en la raíz se mantienen. La
-configuración de Cloudflare desde la raíz sigue publicando `website/out`;
-`website/wrangler.jsonc` permite el flujo desde la carpeta web.
+## Icono integrado de APPTA
+
+Resources/APPTA.ico se genera desde el logo PNG existente con Tools/generate_app_icon.py.
+La compilación lo agrega como icono Win32 del EXE y recurso administrado para Windows Forms.
+La ventana usa una copia del icono del recurso y la libera al ser eliminada. El ZIP conserva
+sus tres archivos; no se requiere un ICO externo para ejecutar. El selector de fuentes incluye
+Resources/*.ico y Resources/*.png para conservar la reproducibilidad de la compilación.
+
+La cabecera integra los logos de APPTA, Chinalco e Indra desde Resources. Las imágenes
+se copian a bitmaps independientes del flujo del recurso y se liberan con sus controles.
+APPTA aparece a la izquierda del título; Chinalco e Indra conservan su posición a la derecha.
+La distribución mantiene las proporciones al redimensionar. HeaderPanel pinta el degradado
+en OnPaintBackground, solicita repintado al redimensionar e invalida los controles hijos
+tras recolocar los logos para eliminar restos de sus posiciones anteriores.
+`build.py --ui-preview CARPETA` renderiza la interfaz con datos ficticios en tamaños mínimo,
+normal, Full HD y 4K, incluyendo la vuelta a tamaño normal,
+sin ejecutar las consultas del equipo.

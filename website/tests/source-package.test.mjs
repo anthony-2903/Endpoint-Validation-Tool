@@ -13,6 +13,7 @@ test("Windows download contains the original executable, configuration and guide
   const archive = readFileSync(new URL(`public/downloads/${release.name}`, site));
   const files = unzipSync(archive);
   assert.equal(release.kind, "windows");
+  assert(Buffer.from(files["EndpointReadinessScanner.exe"]).includes(Buffer.from(files["Baseline.json"])), "Executable and baseline must belong to the same release");
   assert.equal(release.fileCount, 3);
   assert.deepEqual(Object.keys(files).sort(), ["Baseline.json", "EndpointReadinessScanner.exe", "README.txt"]);
   assert.equal(createHash("sha256").update(archive).digest("hex"), release.sha256);
@@ -24,14 +25,14 @@ test("Windows download contains the original executable, configuration and guide
 test("source collection does not include extra binaries, logs or private files placed inside source directories", () => {
   const folder = mkdtempSync(resolve(tmpdir(), "APPTASourceFixture_"));
   try {
-    for (const directory of ["src", "Tests", "Tools", "Audio/Camila", "src/Evidence", "Logs"])
+    for (const directory of ["src", "Tests", "Tools", "Audio/Camila", "Resources", "src/Evidence", "Logs"])
       mkdirSync(resolve(folder, directory), { recursive: true });
-    for (const name of [".editorconfig", ".gitattributes", ".gitignore", "Baseline.json", "README.txt", "build.py", "src/Test.cs", "Tests/Test.cs", "Tools/Test.py", "Audio/Camila/Test.wav", "Audio/Camila/manifest.json"])
+    for (const name of [".editorconfig", ".gitattributes", ".gitignore", "Baseline.json", "README.txt", "build.py", "src/Test.cs", "Tests/Test.cs", "Tools/Test.py", "Audio/Camila/Test.wav", "Audio/Camila/manifest.json", "Resources/APPTA.ico", "Resources/APPTA-logo.png"])
       writeFileSync(resolve(folder, name), "SIMULATED TEST DATA");
     for (const name of ["APPTA.exe", "src/hidden.EXE", "src/hidden.dll", "src/Evidence/result.cs", "src/.env", "Logs/private.log"])
       writeFileSync(resolve(folder, name), "EXCLUDED SIMULATED TEST DATA");
     const files = collectSourceFiles(folder);
-    assert.equal(Object.keys(files).length, 11);
+    assert.equal(Object.keys(files).length, 13);
     assert(files[`${SOURCE_FOLDER}/src/Test.cs`]);
     assert.deepEqual(zipSync(files, { mtime: new Date("2020-01-01T00:00:00Z") }), zipSync(collectSourceFiles(folder), { mtime: new Date("2020-01-01T00:00:00Z") }));
   } finally {

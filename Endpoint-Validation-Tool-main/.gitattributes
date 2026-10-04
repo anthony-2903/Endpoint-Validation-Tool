@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Keep the exact bytes embedded in the compiled Windows executable on every checkout.
+Baseline.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

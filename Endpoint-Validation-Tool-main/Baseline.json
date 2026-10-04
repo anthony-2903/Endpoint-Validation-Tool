@@ -1,5 +1,5 @@
 {
-  "BaselineVersion": "1.5.1",
+  "BaselineVersion": "1.6.5",
   "LocalAdministrators": {
     "AllowedMembers": []
   },
@@ -13,133 +13,251 @@
       "Name": "Cortex XDR",
       "ServiceName": "pmpsys",
       "Required": true,
-      "MinimumVersion": ""
+      "MinimumVersion": "",
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Cortex XDR",
+        "Palo Alto Networks Cortex",
+        "Cyvera"
+      ]
     },
     {
       "Name": "GlobalProtect",
       "ServiceName": "PanGPS",
       "Required": true,
-      "MinimumVersion": ""
+      "MinimumVersion": "",
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "GlobalProtect",
+        "Palo Alto Networks GlobalProtect"
+      ]
     },
     {
       "Name": "Endpoint Central",
       "ServiceName": "DesktopCentralAgent",
       "Required": true,
-      "MinimumVersion": ""
+      "MinimumVersion": "",
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "ManageEngine Endpoint Central",
+        "Endpoint Central",
+        "ManageEngine Desktop Central",
+        "Desktop Central Agent"
+      ]
     },
     {
       "Name": "Intel EMA",
       "ServiceName": "EMAService",
       "Required": true,
-      "MinimumVersion": ""
+      "MinimumVersion": "",
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Intel(R) Endpoint Management Assistant",
+        "Intel EMA",
+        "EMA Agent"
+      ]
     },
     {
       "Name": "Qualys Cloud Agent",
       "ServiceName": "QualysAgent",
       "Required": false,
-      "MinimumVersion": ""
+      "MinimumVersion": "",
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Qualys Cloud Agent"
+      ]
     },
     {
       "Name": "ADSelfService Plus",
       "ServiceName": "ADSelfServicePlusAgent",
       "Required": false,
-      "MinimumVersion": ""
+      "MinimumVersion": "",
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "ManageEngine ADSelfService Plus",
+        "ADSelfService Plus"
+      ]
     },
     {
       "Name": "HP Image Assistant",
       "ServiceName": "",
       "Required": false,
-      "MinimumVersion": ""
+      "MinimumVersion": "",
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "HP Image Assistant"
+      ]
     },
     {
       "Name": "HP Insight",
       "ServiceName": "",
       "Required": false,
-      "MinimumVersion": ""
+      "MinimumVersion": "",
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "HP Insight Diagnostics",
+        "HP Insight",
+        "HP System Health"
+      ]
     },
     {
       "Name": "Antivirus Activo",
       "ServiceName": "",
       "Required": true,
-      "MinimumVersion": ""
+      "MinimumVersion": "",
+      "DetectionKind": "Antivirus"
     },
     {
       "Name": "Firewall Activo",
       "ServiceName": "",
       "Required": true,
-      "MinimumVersion": ""
+      "MinimumVersion": "",
+      "DetectionKind": "Firewall"
     }
   ],
   "RequiredSoftware": [
     {
       "Name": "Adobe Acrobat Reader",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Adobe Acrobat Reader",
+        "Adobe Reader",
+        "Acrobat Reader"
+      ]
     },
     {
       "Name": "Adobe AIR",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Adobe AIR"
+      ]
     },
     {
       "Name": "Microsoft 365 / Office",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Microsoft 365",
+        "Microsoft Office",
+        "Office 16",
+        "Office 2016",
+        "Office 2019",
+        "Office 2021",
+        "Office 2024"
+      ]
     },
     {
       "Name": "SketchUp Viewer",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "SketchUp Viewer",
+        "Trimble SketchUp Viewer"
+      ]
     },
     {
       "Name": "Autodesk DWG TrueView",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Autodesk DWG TrueView",
+        "DWG TrueView"
+      ]
     },
     {
       "Name": "K-Lite Codec Pack",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "K-Lite Codec Pack",
+        "K-Lite Mega Codec Pack"
+      ]
     },
     {
       "Name": "Huawei IdeaShare",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Huawei IdeaShare",
+        "IdeaShare"
+      ]
     },
     {
       "Name": "Google Chrome",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Google Chrome"
+      ]
     },
     {
       "Name": "Google Earth Pro",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Google Earth Pro"
+      ]
     },
     {
       "Name": "Microsoft Teams",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Microsoft Teams",
+        "MSTeams"
+      ]
     },
     {
       "Name": "Webex",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Cisco Webex",
+        "Webex Meetings",
+        "Webex"
+      ]
     },
     {
       "Name": "Power BI",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Microsoft Power BI Desktop",
+        "Power BI Desktop"
+      ]
     },
     {
       "Name": "Citrix Workspace",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Citrix Workspace"
+      ]
     },
     {
       "Name": "Xerox Workplace Cloud Client",
       "MinimumVersion": "",
-      "Required": true
+      "Required": true,
+      "DetectionKind": "Registry",
+      "DisplayNamePatterns": [
+        "Xerox Workplace Cloud Client",
+        "Xerox Workplace"
+      ]
     }
   ],
   "Windows": {
@@ -151,10 +269,16 @@
   "WindowsUpdate": {
     "Required": true,
     "RequireNoPendingUpdates": true,
-    "RequireNoReboot": true
+    "RequireNoReboot": true,
+    "UpdateSource": "Default",
+    "Online": false
   },
   "CorporateWifi": {
     "Required": true,
-    "Ssid": "MCP_INT_CORP"
-  }
+    "Ssid": "MCP_INT_CORP",
+    "RequireSecurity": true,
+    "RequireOneX": false,
+    "ProfileName": ""
+  },
+  "ScanTimeoutSeconds": 60
 }

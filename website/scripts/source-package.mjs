@@ -8,6 +8,7 @@ const sourceDirectories = [
   ["Tests", new Set([".cs"])],
   ["Tools", new Set([".py"])],
   ["Audio/Camila", new Set([".wav", ".json"])],
+  ["Resources", new Set([".ico", ".png"])],
 ];
 const excludedDirectories = new Set(["evidence", "logs", ".git", "node_modules", "__pycache__", "bin", "obj"]);
 

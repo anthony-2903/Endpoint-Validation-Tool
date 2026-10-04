@@ -1,4 +1,4 @@
-// Endpoint Readiness Scanner v1.5.1. Native .NET Framework Windows Forms application.
+// Endpoint Readiness Scanner v1.6.5. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -26,6 +26,8 @@ namespace EndpointReadinessScanner {
     public string ServiceName { get; set; }
     public bool Required { get; set; }
     public string MinimumVersion { get; set; }
+    public string DetectionKind { get; set; }
+    public List<string> DisplayNamePatterns { get; set; }
   }
 
   /// <summary>Miembros permitidos del grupo local Administradores.</summary>
@@ -38,14 +40,15 @@ namespace EndpointReadinessScanner {
   public class WindowsRule { public string Edition { get; set; } public string MinimumBuild { get; set; } public int MinimumUBR { get; set; } public List<string> ApprovedKB { get; set; } }
 
   /// <summary>Determina si el equipo debe estar al día y sin reinicio pendiente.</summary>
-  public class WindowsUpdateRule { public bool Required { get; set; } public bool RequireNoPendingUpdates { get; set; } public bool RequireNoReboot { get; set; } }
+  public class WindowsUpdateRule { public bool Required { get; set; } public bool RequireNoPendingUpdates { get; set; } public bool RequireNoReboot { get; set; } public string UpdateSource { get; set; } public bool Online { get; set; } }
 
   /// <summary>Define la red Wi-Fi corporativa requerida.</summary>
-  public class CorporateWifiRule { public bool Required { get; set; } public string Ssid { get; set; } }
+  public class CorporateWifiRule { public bool Required { get; set; } public string Ssid { get; set; } public bool RequireSecurity { get; set; } public bool RequireOneX { get; set; } public string ProfileName { get; set; } }
 
   /// <summary>Archivo Baseline.json deserializado para el escaneo.</summary>
   public class Baseline {
     public string BaselineVersion { get; set; }
+    public int ScanTimeoutSeconds { get; set; }
     public AdminRule LocalAdministrators { get; set; }
     public BitLockerRule BitLocker { get; set; }
     public List<Rule> SecurityAgents { get; set; }
@@ -98,16 +101,19 @@ namespace EndpointReadinessScanner {
   public class HeaderPanel : Panel {
     public HeaderPanel() {
       DoubleBuffered = true;
+      SetStyle(ControlStyles.ResizeRedraw, true);
       BackColor = Color.FromArgb(15, 23, 42);
     }
-    protected override void OnPaint(PaintEventArgs e) {
-      base.OnPaint(e);
-      e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-      Rectangle rect = new Rectangle(0, 0, Width, Height);
-      if (Width <= 0 || Height <= 0) return;
+    protected override void OnPaintBackground(PaintEventArgs e) {
+      Rectangle rect = ClientRectangle;
+      if (rect.Width <= 0 || rect.Height <= 0) return;
       using (LinearGradientBrush b = new LinearGradientBrush(rect, Color.FromArgb(15, 23, 42), Color.FromArgb(30, 58, 138), LinearGradientMode.Horizontal)) {
         e.Graphics.FillRectangle(b, rect);
       }
+    }
+    protected override void OnPaint(PaintEventArgs e) {
+      base.OnPaint(e);
+      if (Width <= 0 || Height <= 0) return;
       using (Pen p = new Pen(Color.FromArgb(59, 130, 246), 2)) {
         e.Graphics.DrawLine(p, 0, Height - 1, Width, Height - 1);
       }
@@ -202,17 +208,18 @@ namespace EndpointReadinessScanner {
         Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new ScannerForm());
       } catch (Exception ex) {
-        try { File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs", "StartupErrors.log"), DateTime.Now.ToString("s") + " " + ex + Environment.NewLine); } catch { }
+        try { File.AppendAllText(Path.Combine(EvidenceStore.DefaultRoot(), "Logs", "StartupErrors.log"), DateTime.Now.ToString("s") + " " + ex + Environment.NewLine); } catch { }
         MessageBox.Show("No se pudo iniciar Endpoint Readiness Scanner. Revise Logs\\StartupErrors.log.\r\n\r\n" + ex.Message, "Error de inicio", MessageBoxButtons.OK, MessageBoxIcon.Error);
       }
     }
   }
 
   public class ScannerForm : Form {
-    private const string Version = "1.5.1";
+    private const string Version = SecurityPolicy.Version;
 
     // Estado de la ejecución.
     private string root;
+    private string storageRoot = EvidenceStore.DefaultRoot();
     private string evidenceFolder;
     private Device device;
     private Baseline baseline;
@@ -262,6 +269,14 @@ namespace EndpointReadinessScanner {
       FormClosed += (s, e) => voice.Dispose();
       root = Path.GetDirectoryName(Application.ExecutablePath);
       Text = "Endpoint Readiness Scanner v" + Version;
+      using (var stream = typeof(ScannerForm).Assembly.GetManifestResourceStream("EndpointReadinessScanner.AppIcon.ico")) {
+        if (stream == null) throw new InvalidOperationException("No se encontró el icono integrado de APPTA.");
+        using (var resourceIcon = new Icon(stream)) {
+          var windowIcon = (Icon)resourceIcon.Clone();
+          Icon = windowIcon;
+          Disposed += (s, e) => windowIcon.Dispose();
+        }
+      }
       Size = new Size(1100, 780);
       MinimumSize = new Size(880, 620);
       StartPosition = FormStartPosition.CenterScreen;
@@ -274,25 +289,25 @@ namespace EndpointReadinessScanner {
 
       // 1. CABECERA PRINCIPAL (Fondo oscuro de alto contraste)
       header.Dock = DockStyle.None;
-      header.Height = 72;
+      header.Height = 88;
       header.Padding = new Padding(22, 10, 22, 10);
 
       var productName = new Label {
-        Text = "Endpoint Readiness Scanner",
+        Text = "Scanner",
         ForeColor = Color.White,
         BackColor = Color.Transparent,
         Font = new Font("Segoe UI", 18, FontStyle.Bold),
         AutoSize = true,
-        Location = new Point(20, 8)
+        Location = new Point(22, 12)
       };
 
       var subtitle = new Label {
-        Text = "Validación automatizada de preparación de endpoints Windows",
+        Text = "Validación automatizada de preparación de Equipo",
         ForeColor = Color.FromArgb(203, 213, 225),
         BackColor = Color.Transparent,
         Font = new Font("Segoe UI", 9),
         AutoSize = true,
-        Location = new Point(22, 38)
+        Location = new Point(22, 46)
       };
 
       var versionBadge = new Label {
@@ -307,7 +322,45 @@ namespace EndpointReadinessScanner {
       header.Controls.Add(productName);
       header.Controls.Add(subtitle);
       header.Controls.Add(versionBadge);
-      header.Resize += (s, e) => versionBadge.Location = new Point(Math.Max(20, header.ClientSize.Width - versionBadge.Width - 22), 16);
+      var brandLogos = new[] {
+        CreateBrandLogo("APPTA", "APPTA-logo.png"),
+        CreateBrandLogo("Chinalco", "Chinalco-logo.png"),
+        CreateBrandLogo("Indra", "Indra-logo.png")
+      };
+      var brandWidths = new[] { 140, 72, 140 };
+      foreach (var logo in brandLogos) header.Controls.Add(logo);
+      Action arrangeHeader = () => {
+        header.SuspendLayout();
+        try {
+          float scale;
+          using (var graphics = header.CreateGraphics()) scale = graphics.DpiX / 96f;
+          int margin = (int)Math.Round(22 * scale), gap = (int)Math.Round(8 * scale);
+          int logoHeight = (int)Math.Round(64 * scale);
+          int apptaWidth = (int)Math.Round(brandWidths[0] * scale);
+          brandLogos[0].Padding = new Padding((int)Math.Round(4 * scale));
+          brandLogos[0].Bounds = new Rectangle(margin, (header.Height - logoHeight) / 2, apptaWidth, logoHeight);
+          int textLeft = brandLogos[0].Right + 2 * gap;
+          int logoWidth = brandWidths.Skip(1).Sum(width => (int)Math.Round(width * scale)) + gap;
+          int left = header.ClientSize.Width - margin - logoWidth;
+          productName.Location = new Point(textLeft, (int)Math.Round(12 * scale));
+          subtitle.Location = new Point(textLeft, (int)Math.Round(46 * scale));
+          versionBadge.Location = new Point(productName.Right + (int)Math.Round(10 * scale), (int)Math.Round(19 * scale));
+          // Keep the version visible below the subtitle if the text needs more space.
+          if (versionBadge.Right + gap > left)
+            versionBadge.Location = new Point(textLeft, (int)Math.Round(62 * scale));
+          for (int i = 1; i < brandLogos.Length; i++) {
+            int width = (int)Math.Round(brandWidths[i] * scale);
+            brandLogos[i].Padding = new Padding((int)Math.Round(4 * scale));
+            brandLogos[i].Bounds = new Rectangle(left, (header.Height - logoHeight) / 2, width, logoHeight);
+            left += width + gap;
+          }
+        } finally {
+          header.ResumeLayout(false);
+          // Repaint the old positions and transparent child backgrounds after moving logos.
+          header.Invalidate(true);
+        }
+      };
+      header.Resize += (s, e) => arrangeHeader();
       Controls.Add(header);
 
       // 2. PANEL DE DATOS DEL EQUIPO (8 mini-tarjetas adaptables al 100% del ancho)
@@ -444,7 +497,10 @@ namespace EndpointReadinessScanner {
       evidence.BackColor = Color.FromArgb(239, 246, 255);
       evidence.ForeColor = Color.FromArgb(37, 99, 235);
       evidence.Enabled = false;
-      evidence.Click += (s, e) => { if (Directory.Exists(evidenceFolder)) Process.Start("explorer.exe", evidenceFolder); };
+      evidence.Click += (s, e) => {
+        try { DesktopLauncher.Open(evidenceFolder); }
+        catch (Exception error) { MessageBox.Show(error.Message, "Abrir evidencia", MessageBoxButtons.OK, MessageBoxIcon.Information); }
+      };
       actions.Controls.Add(evidence);
 
       bottom.Controls.Add(actions);
@@ -457,8 +513,11 @@ namespace EndpointReadinessScanner {
 
       // Organización Responsiva de Controles en Pantalla
       Action arrangeLayout = () => {
-        int hHeader = 72, hInfo = 104, hFooter = 160;
+        float scale;
+        using (var graphics = CreateGraphics()) scale = graphics.DpiY / 96f;
+        int hHeader = (int)Math.Round(88 * scale), hInfo = 104, hFooter = 160;
         header.Bounds = new Rectangle(0, 0, ClientSize.Width, hHeader);
+        arrangeHeader();
         info.Bounds = new Rectangle(0, hHeader, ClientSize.Width, hInfo);
         body.Bounds = new Rectangle(0, hHeader + hInfo, ClientSize.Width, Math.Max(100, ClientSize.Height - hHeader - hInfo - hFooter));
         bottom.Bounds = new Rectangle(0, ClientSize.Height - hFooter, ClientSize.Width, hFooter);
@@ -477,6 +536,32 @@ namespace EndpointReadinessScanner {
       };
     }
 
+    static RoundedPanel CreateBrandLogo(string brand, string filename) {
+      var card = new RoundedPanel {
+        Name = "Brand" + brand,
+        BackColor = Color.White,
+        BorderColor = Color.FromArgb(226, 232, 240),
+        CornerRadius = 8,
+        Padding = new Padding(4),
+        TabStop = false
+      };
+      var picture = new PictureBox {
+        Dock = DockStyle.Fill,
+        BackColor = Color.White,
+        SizeMode = PictureBoxSizeMode.Zoom,
+        AccessibleName = "Logo de " + brand,
+        AccessibleRole = AccessibleRole.Graphic,
+        TabStop = false
+      };
+      using (var stream = typeof(ScannerForm).Assembly.GetManifestResourceStream("EndpointReadinessScanner.Brand." + filename)) {
+        if (stream == null) throw new InvalidOperationException("No se encontró el logo integrado de " + brand + ".");
+        using (var image = Image.FromStream(stream)) picture.Image = new Bitmap(image);
+      }
+      picture.Disposed += (s, e) => { var image = picture.Image; picture.Image = null; if (image != null) image.Dispose(); };
+      card.Controls.Add(picture);
+      return card;
+    }
+
     void CreateMiniCards() {
       miniCards.Clear();
       info.Controls.Clear();
@@ -486,7 +571,7 @@ namespace EndpointReadinessScanner {
         Tuple.Create("MARCA", deviceManufacturer),
         Tuple.Create("MODELO", deviceModel),
         Tuple.Create("TIPO DE EQUIPO", deviceSystemType),
-        Tuple.Create("USUARIO", deviceUser),
+        Tuple.Create("EJECUTOR", deviceUser),
         Tuple.Create("NÚMERO DE SERIE", deviceSerial),
         Tuple.Create("SISTEMA OPERATIVO", deviceWindows),
         Tuple.Create("FECHA VALIDACIÓN", deviceDate)
@@ -617,7 +702,8 @@ namespace EndpointReadinessScanner {
       UpdateActionButtons();
       SetLoading(true, "Iniciando proceso de escaneo y auditoría...", 0);
       try {
-        ClearPreviousEvidence();
+        ScanWorkflow.EnsureIdle();
+        evidenceFolder = null;
         results.Clear();
         Bind();
         started = DateTime.Now;
@@ -625,8 +711,11 @@ namespace EndpointReadinessScanner {
 
         string path = Path.Combine(root, "Baseline.json");
         if (!File.Exists(path)) throw new Exception("No existe Baseline.json.");
-        baselineSnapshot = File.ReadAllText(path);
+        var baselineBytes = File.ReadAllBytes(path);
+        SecurityPolicy.VerifyBaseline(baselineBytes, SecurityPolicy.ApprovedBaselineHash());
+        baselineSnapshot = Encoding.UTF8.GetString(baselineBytes).TrimStart('\ufeff');
         baseline = new JavaScriptSerializer().Deserialize<Baseline>(baselineSnapshot);
+        SecurityPolicy.Validate(baseline);
 
         device = await Task.Run(() => GetDevice());
         DisplayDevice();
@@ -638,7 +727,7 @@ namespace EndpointReadinessScanner {
           progressText.Text = "[" + (i + 1) + " / " + checks.Length + "] Validando: " + GetControlShortName(i) + "...";
           SetLoading(true, progressText.Text, currentPercent);
 
-          ScanResult r = await ScanWorkflow.EvaluateAsync(i, checks[i]);
+          ScanResult r = await ScanWorkflow.EvaluateAsync(i, checks[i], baseline.ScanTimeoutSeconds);
           results.Add(r);
           selectedIndex = results.Count - 1;
           Bind();
@@ -647,8 +736,7 @@ namespace EndpointReadinessScanner {
         }
 
         completeScan = ScanWorkflow.IsComplete(results);
-        var failing = results.Where(r => r.Critical && r.Status != "OK").ToList();
-        SetFinal(failing.Count == 0 ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA", failing.Count == 0 ? Color.FromArgb(22, 101, 52) : Color.FromArgb(180, 35, 24));
+          SetFinal(ScanWorkflow.IsReady(results) ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA", ScanWorkflow.IsReady(results) ? Color.FromArgb(22, 101, 52) : Color.FromArgb(180, 35, 24));
         CreateEvidence();
         SetLoading(false, "Validación terminada. Evidencia generada automáticamente.", 100);
         voice.AnnounceResults(results);
@@ -686,7 +774,10 @@ namespace EndpointReadinessScanner {
       SetLoading(true, "Preparando revalidación de controles pendientes...", 0);
       bool evaluated = false;
       try {
-        string currentBaseline = File.ReadAllText(Path.Combine(root, "Baseline.json"));
+        ScanWorkflow.EnsureIdle();
+        byte[] currentBytes = File.ReadAllBytes(Path.Combine(root, "Baseline.json"));
+        SecurityPolicy.VerifyBaseline(currentBytes, SecurityPolicy.ApprovedBaselineHash());
+        string currentBaseline = Encoding.UTF8.GetString(currentBytes).TrimStart('\ufeff');
         Device currentDevice = await Task.Run(() => GetDevice());
         ScanWorkflow.ValidateRevalidationContext(baselineSnapshot, currentBaseline, device, currentDevice);
         device = currentDevice;
@@ -694,13 +785,14 @@ namespace EndpointReadinessScanner {
         SetFinal("REVALIDANDO PENDIENTES...", Color.DarkGoldenrod);
         evaluated = true;
         evidenceReady = false;
-        await ScanWorkflow.RevalidateAsync(results, CreateChecks(), (index, count, total) => {
+        await ScanWorkflow.RevalidateForDeliveryAsync(results, CreateChecks(), (index, count, total) => {
           selectedIndex = index;
           Bind();
           ShowDetails();
-          SetLoading(true, "[" + count + " / " + total + "] Revalidado: " + GetControlShortName(index), count * 100 / total);
-        });
+          SetLoading(true, "[" + count + " / " + total + "] Validación: " + GetControlShortName(index), count * 100 / total);
+        }, baseline.ScanTimeoutSeconds);
         revalidations++;
+        evidenceFolder = null;
         bool ready = ScanWorkflow.IsReady(results);
         SetFinal(ready ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA", ready ? Color.FromArgb(22, 101, 52) : Color.FromArgb(180, 35, 24));
         CreateEvidence();
@@ -727,8 +819,8 @@ namespace EndpointReadinessScanner {
       switch (index) {
         case 0: return "Administradores locales";
         case 1: return "Cifrado BitLocker";
-        case 2: return "Agentes de seguridad (10 Controles)";
-        case 3: return "Software base (14 Apps)";
+        case 2: return "Agentes de seguridad";
+        case 3: return "Software base";
         case 4: return "Windows / Parches KB";
         case 5: return "Actualizaciones de Windows Update";
         case 6: return "Wi-Fi Corporativa";
@@ -930,186 +1022,60 @@ namespace EndpointReadinessScanner {
       } catch (Exception e) { return Result("Administradores locales", "NO EVALUADO", "Consultar grupo SID S-1-5-32-544", "", e.Message, "Ejecute como administrador y revalide."); }
     }
 
-    /// <summary>Verifica BitLocker usando WMI nativo en C# (sin cmd/powershell), con fallback a manage-bde si es necesario.</summary>
     ScanResult CheckBitLocker() {
       try {
-        var statuses = new List<string>();
-        int active = 0, inactive = 0, unknown = 0;
-
-        try {
-          using (var s = new ManagementObjectSearcher(@"root\CIMV2\Security\MicrosoftVolumeEncryption", "SELECT DriveLetter, ProtectionStatus FROM Win32_EncryptableVolume")) {
-            foreach (ManagementObject o in s.Get()) {
-              string driveLetter = ("" + o["DriveLetter"]).Trim();
-              if (string.IsNullOrEmpty(driveLetter)) continue;
-              int protection = Convert.ToInt32(o["ProtectionStatus"]);
-              if (protection == 1) {
-                statuses.Add(driveLetter + "  —  ACTIVO");
-                active++;
-              } else {
-                statuses.Add(driveLetter + "  —  DESACTIVADO");
-                inactive++;
+        var rule = baseline.BitLocker;
+        if (!rule.Required) return Result("BitLocker", "OK", "Control no requerido por el baseline", "Deshabilitado", "", "");
+        var details = new List<string>(); var states = new List<string>();
+        var fixedDrives = DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.Name.TrimEnd('\\')).ToList();
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var search = new ManagementObjectSearcher(@"root\CIMV2\Security\MicrosoftVolumeEncryption", "SELECT * FROM Win32_EncryptableVolume")) {
+          search.Options.Timeout = TimeSpan.FromSeconds(baseline.ScanTimeoutSeconds);
+          foreach (ManagementObject volume in search.Get()) {
+            using (volume) {
+              string drive = Convert.ToString(volume["DriveLetter"]);
+              if (!fixedDrives.Contains(drive, StringComparer.OrdinalIgnoreCase)) continue;
+              found.Add(drive);
+              using (var protection = volume.InvokeMethod("GetProtectionStatus", null, null))
+              using (var conversion = volume.InvokeMethod("GetConversionStatus", null, null)) {
+                if (protection == null || conversion == null || Convert.ToUInt32(protection["ReturnValue"]) != 0 || Convert.ToUInt32(conversion["ReturnValue"]) != 0)
+                  throw new InvalidOperationException("No se pudo consultar el estado completo de BitLocker.");
+                var check = SecurityPolicy.EvaluateBitLocker(rule, Convert.ToInt32(protection["ProtectionStatus"]), Convert.ToInt32(conversion["ConversionStatus"]), Convert.ToInt32(conversion["EncryptionPercentage"]));
+                details.Add(drive + ": " + check.Details); states.Add(check.Status);
               }
             }
           }
-        } catch { }
-
-        if (statuses.Count == 0) {
-          foreach (var drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady)) {
-            string output = RunRaw("manage-bde.exe", "-status " + drive.Name.TrimEnd('\\'));
-            bool isActive = Regex.IsMatch(output, @"Protection\s+On|Protecci.n\s+activad|Protecci.n\s+habilitad", RegexOptions.IgnoreCase);
-            bool isInactive = Regex.IsMatch(output, @"Protection\s+Off|Protecci.n\s+desactivad|not BitLocker protected|no est. protegido por BitLocker|no est. cifrado con BitLocker", RegexOptions.IgnoreCase);
-            if (isActive) { statuses.Add(drive.Name + "  —  ACTIVO"); active++; }
-            else if (isInactive) { statuses.Add(drive.Name + "  —  DESACTIVADO"); inactive++; }
-            else {
-              var statusLine = Regex.Match(output, @"(?im)^\s*(?:Protection Status|Estado de protecci.n)\s*:\s*(.+)$");
-              statuses.Add(drive.Name + "  —  NO EVALUADO" + (statusLine.Success ? " (" + statusLine.Groups[1].Value.Trim() + ")" : ""));
-              unknown++;
-            }
-          }
         }
-
-        if (statuses.Count == 0) return Result("BitLocker", "NO EVALUADO", "BitLocker activo en las unidades fijas.", "No se encontraron unidades fijas.", "No hay unidades para consultar.", "Revise las unidades del equipo.");
-        string detected = string.Join("\r\n", statuses);
-        if (inactive == 0 && unknown == 0) return Result("BitLocker", "OK", "BitLocker activo en todas las unidades fijas.", detected, "", "");
-        if (inactive > 0) return Result("BitLocker", "FALLA", "BitLocker activo en todas las unidades fijas.", detected, "Hay una o más unidades sin BitLocker activo.", "Active BitLocker en las unidades indicadas antes de entregar el equipo.");
-        return Result("BitLocker", "NO EVALUADO", "BitLocker activo en las unidades fijas.", detected, "No se pudo obtener el estado de una o más unidades.", "Revise los permisos administrativos y vuelva a validar.");
-      } catch (Exception e) { return Result("BitLocker", "NO EVALUADO", "BitLocker activo en las unidades fijas.", "", e.Message, "Ejecute como administrador y vuelva a validar."); }
+        foreach (string drive in fixedDrives.Where(d => !found.Contains(d))) { details.Add(drive + ": sin estado BitLocker disponible"); states.Add("NO EVALUADO"); }
+        string status = states.Contains("FALLA") ? "FALLA" : states.Count == 0 || states.Contains("NO EVALUADO") ? "NO EVALUADO" : "OK";
+        return Result("BitLocker", status, "Cifrado mínimo " + rule.MinimumEncryptionPercentage + "%; protección requerida: " + rule.RequireProtection,
+          string.Join("\r\n", details), status == "OK" ? "" : "Cifrado incompleto, protección insuficiente o estado no disponible.", status == "OK" ? "" : "Revise BitLocker y vuelva a validar.");
+      } catch (Exception e) { return Result("BitLocker", "NO EVALUADO", "Consultar cifrado y protección", "", e.Message, "Revise los permisos y la API de BitLocker."); }
     }
 
-    /// <summary>Auditoría exhaustiva de los 10 agentes de seguridad y servicios de protección solicitados.</summary>
     ScanResult CheckAgents() {
-      var allInstalled = Installed();
-      var d = new List<string>();
-      var p = new List<string>();
-
-      bool isHpDevice = device != null && !string.IsNullOrWhiteSpace(device.Manufacturer) &&
-                        Regex.IsMatch(device.Manufacturer, @"\b(HP|Hewlett-Packard)\b", RegexOptions.IgnoreCase);
-
-      // 1. Cortex XDR
-      var cortexApp = FindMatchingSoftware(allInstalled, "Cortex");
-      string cortexService = CheckServicesStatus(new[] { "pmpsys", "cortex", "cpm", "cyveraservice" });
-      if (cortexApp != null || cortexService.Contains("Running")) {
-        string ver = cortexApp != null && !string.IsNullOrWhiteSpace(cortexApp.DisplayVersion) ? " v" + cortexApp.DisplayVersion : "";
-        d.Add("• Cortex XDR: INSTALADO" + ver + " | Servicio: " + cortexService);
-        if (cortexService.Contains("Stopped") || cortexService.Contains("No instalado")) {
-          p.Add("Cortex XDR: Servicio detenido o inactivo");
+      var apps = Installed(); var details = new List<string>(); var failures = new List<string>(); var unknown = new List<string>();
+      foreach (var rule in baseline.SecurityAgents) {
+        ProtectionCheck check;
+        if (rule.DetectionKind == "Antivirus") check = NativeSecurityChecks.ReadAntivirus();
+        else if (rule.DetectionKind == "Firewall") check = GetActiveFirewallInfo();
+        else {
+          string state = string.IsNullOrWhiteSpace(rule.ServiceName) ? "NotRequired" : ReadServiceState(rule.ServiceName);
+          check = SecurityPolicy.EvaluateAgent(rule, FindMatchingSoftware(apps, rule), state);
         }
-      } else {
-        d.Add("• Cortex XDR: NO INSTALADO");
-        p.Add("Cortex XDR: No instalado en el equipo");
+        details.Add(rule.Name + ": " + check.Details + (rule.Required ? "" : " (opcional)"));
+        if (rule.Required && check.Status == "FALLA") failures.Add(rule.Name);
+        if (rule.Required && check.Status != "OK" && check.Status != "FALLA") unknown.Add(rule.Name);
       }
-
-      // 2. GlobalProtect
-      var gpApp = FindMatchingSoftware(allInstalled, "GlobalProtect");
-      string gpService = CheckServicesStatus(new[] { "PanGPS" });
-      if (gpApp != null || gpService.Contains("Running")) {
-        string ver = gpApp != null && !string.IsNullOrWhiteSpace(gpApp.DisplayVersion) ? " v" + gpApp.DisplayVersion : "";
-        d.Add("• GlobalProtect: INSTALADO" + ver + " | Servicio: " + gpService);
-        if (gpService.Contains("Stopped") || gpService.Contains("No instalado")) {
-          p.Add("GlobalProtect: Servicio PanGPS detenido o no instalado");
-        }
-      } else {
-        d.Add("• GlobalProtect: NO INSTALADO");
-        p.Add("GlobalProtect: No instalado en el equipo");
-      }
-
-      // 3. Endpoint Central
-      var ecApp = FindMatchingSoftware(allInstalled, "Endpoint Central") ?? FindMatchingSoftware(allInstalled, "Desktop Central");
-      string ecService = CheckServicesStatus(new[] { "DesktopCentralAgent", "MEDCProcessHost" });
-      if (ecApp != null || ecService.Contains("Running")) {
-        string ver = ecApp != null && !string.IsNullOrWhiteSpace(ecApp.DisplayVersion) ? " v" + ecApp.DisplayVersion : "";
-        d.Add("• Endpoint Central: INSTALADO" + ver + " | Servicio: " + ecService);
-      } else {
-        d.Add("• Endpoint Central: NO INSTALADO");
-        p.Add("Endpoint Central: No instalado en el equipo");
-      }
-
-      // 4. Intel EMA
-      var emaApp = FindMatchingSoftware(allInstalled, "Intel EMA") ?? FindMatchingSoftware(allInstalled, "EMA Agent");
-      string emaService = CheckServicesStatus(new[] { "EMAService", "IntelEMA" });
-      if (emaApp != null || emaService.Contains("Running")) {
-        string ver = emaApp != null && !string.IsNullOrWhiteSpace(emaApp.DisplayVersion) ? " v" + emaApp.DisplayVersion : "";
-        d.Add("• Intel EMA: INSTALADO" + ver + " | Servicio: " + emaService);
-      } else {
-        d.Add("• Intel EMA: NO INSTALADO");
-        p.Add("Intel EMA: No instalado en el equipo");
-      }
-
-      // 5. Qualys Cloud Agent (Opcional según baseline)
-      var qualysApp = FindMatchingSoftware(allInstalled, "Qualys");
-      string qualysService = CheckServicesStatus(new[] { "QualysAgent" });
-      if (qualysApp != null || qualysService.Contains("Running")) {
-        string ver = qualysApp != null && !string.IsNullOrWhiteSpace(qualysApp.DisplayVersion) ? " v" + qualysApp.DisplayVersion : "";
-        d.Add("• Qualys Cloud Agent: INSTALADO" + ver + " | Servicio: " + qualysService);
-      } else {
-        d.Add("• Qualys Cloud Agent: NO INSTALADO (Opcional)");
-      }
-
-      // 6. ADSelfService Plus (Opcional según baseline)
-      var adspApp = FindMatchingSoftware(allInstalled, "ADSelfService");
-      string adspService = CheckServicesStatus(new[] { "ADSelfServicePlusAgent", "ADSSPAgent" });
-      if (adspApp != null || adspService.Contains("Running")) {
-        string ver = adspApp != null && !string.IsNullOrWhiteSpace(adspApp.DisplayVersion) ? " v" + adspApp.DisplayVersion : "";
-        d.Add("• ADSelfService Plus: INSTALADO" + ver + " | Servicio: " + adspService);
-      } else {
-        d.Add("• ADSelfService Plus: NO INSTALADO (Opcional)");
-      }
-
-      // 7. HP Image Assistant (Solo equipos HP)
-      if (isHpDevice) {
-        var hpiaApp = FindMatchingSoftware(allInstalled, "HP Image Assistant") ?? FindMatchingSoftware(allInstalled, "HPIA");
-        if (hpiaApp != null) {
-          string ver = !string.IsNullOrWhiteSpace(hpiaApp.DisplayVersion) ? " v" + hpiaApp.DisplayVersion : "";
-          d.Add("• HP Image Assistant: INSTALADO" + ver);
-        } else {
-          d.Add("• HP Image Assistant: NO INSTALADO (Requerido para HP)");
-          p.Add("HP Image Assistant: No instalado en equipo HP");
-        }
-      } else {
-        d.Add("• HP Image Assistant: No aplica (Equipo " + (device.Manufacturer ?? "No HP") + ")");
-      }
-
-      // 8. HP Insight (Solo modelos HP correspondientes)
-      if (isHpDevice) {
-        var hpiApp = FindMatchingSoftware(allInstalled, "HP Insight") ?? FindMatchingSoftware(allInstalled, "HP System Health");
-        string hpiService = CheckServicesStatus(new[] { "HPAgent", "HPAppHelper", "HPHealthCheck" });
-        if (hpiApp != null || hpiService.Contains("Running")) {
-          string ver = hpiApp != null && !string.IsNullOrWhiteSpace(hpiApp.DisplayVersion) ? " v" + hpiApp.DisplayVersion : "";
-          d.Add("• HP Insight: INSTALADO" + ver + " | Servicio: " + hpiService);
-        } else {
-          d.Add("• HP Insight: NO INSTALADO (Opcional para HP)");
-        }
-      } else {
-        d.Add("• HP Insight: No aplica (Equipo " + (device.Manufacturer ?? "No HP") + ")");
-      }
-
-      // 9 y 10. Estados explícitos; nunca inferir protección de un servicio iniciado.
-      bool agentFailure = p.Any();
-      ProtectionCheck av = NativeSecurityChecks.ReadAntivirus();
-      ProtectionCheck fw = GetActiveFirewallInfo();
-      d.Add("Antivirus: " + av.Details);
-      d.Add("Firewall: " + fw.Details);
-      if (av.Status != "OK") p.Add("Antivirus: " + av.Details);
-      if (fw.Status != "OK") p.Add("Firewall: " + fw.Details);
-      bool knownFailure = agentFailure || av.Status == "FALLA" || fw.Status == "FALLA";
-      string status = knownFailure ? "FALLA" : p.Any() ? "NO EVALUADO" : "OK";
-      return Result("Agentes de seguridad", status, "Agentes de seguridad y protección instalados y activos",
-        string.Join("\r\n", d), string.Join("\r\n", p),
-        status == "OK" ? "" : "Revise los agentes requeridos, el Centro de seguridad y los perfiles de firewall en uso; vuelva a validar.");
+      string status = failures.Any() ? "FALLA" : unknown.Any() ? "NO EVALUADO" : "OK";
+      return Result("Agentes de seguridad", status, "Requisitos de SecurityAgents del baseline", string.Join("\r\n", details),
+        string.Join(", ", failures.Concat(unknown)), status == "OK" ? "" : "Revise instalación, servicio y versión de los agentes indicados.");
     }
 
-    static string CheckServicesStatus(string[] serviceNames) {
-      if (serviceNames == null || serviceNames.Length == 0) return "No especificado";
-      foreach (string sName in serviceNames) {
-        try {
-          using (var s = new ServiceController(sName)) {
-            var st = s.Status.ToString();
-            if (st == "Running") return "ACTIVO (Running)";
-            return "DETENIDO (" + st + ")";
-          }
-        } catch { }
-      }
-      return "No instalado como servicio";
+    static string ReadServiceState(string name) {
+      try { using (var service = new ServiceController(name)) return service.Status.ToString(); }
+      catch (InvalidOperationException) { return "NotInstalled"; }
+      catch { return "Unknown"; }
     }
 
     static ProtectionCheck GetActiveFirewallInfo() {
@@ -1141,7 +1107,7 @@ namespace EndpointReadinessScanner {
       var p = new List<string>();
 
       foreach (var r in list) {
-        var found = FindMatchingSoftware(allInstalled, r.Name);
+        var found = FindMatchingSoftware(allInstalled, r);
         if (found == null) {
           d.Add("• " + r.Name + ": NO INSTALADO");
           if (r.Required) p.Add(r.Name + ": no instalado en el equipo");
@@ -1162,72 +1128,15 @@ namespace EndpointReadinessScanner {
       return p.Any() ? Result("Software base", "FALLA", "Software base instalado y actualizado según baseline", detected, string.Join("\r\n", p), "Instale o actualice las aplicaciones indicadas y revalide.") : Result("Software base", "OK", "Software base instalado y actualizado según baseline", detected, "", "");
     }
 
-    SoftwareInfo FindMatchingSoftware(List<SoftwareInfo> installedList, string targetName) {
-      if (installedList == null || string.IsNullOrWhiteSpace(targetName)) return null;
-      var patterns = GetSoftwarePatterns(targetName);
-      foreach (var app in installedList) {
-        if (string.IsNullOrWhiteSpace(app.DisplayName)) continue;
-        foreach (var pattern in patterns) {
-          if (Regex.IsMatch(app.DisplayName, pattern, RegexOptions.IgnoreCase)) return app;
-        }
-      }
-      return null;
-    }
-
-    List<string> GetSoftwarePatterns(string name) {
-      var list = new List<string>();
-      string clean = name.Trim();
-
-      if (clean.IndexOf("Adobe Acrobat Reader", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Adobe Acrobat Reader"); list.Add(@"Adobe Reader"); list.Add(@"Acrobat Reader");
-      } else if (clean.IndexOf("Adobe AIR", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Adobe AIR");
-      } else if (clean.IndexOf("Office", StringComparison.OrdinalIgnoreCase) >= 0 || clean.IndexOf("Microsoft 365", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Microsoft 365"); list.Add(@"Microsoft Office"); list.Add(@"Office 16"); list.Add(@"Office 201"); list.Add(@"Office 202");
-      } else if (clean.IndexOf("SketchUp Viewer", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"SketchUp Viewer"); list.Add(@"Trimble SketchUp Viewer");
-      } else if (clean.IndexOf("Autodesk DWG TrueView", StringComparison.OrdinalIgnoreCase) >= 0 || clean.IndexOf("DWG TrueView", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Autodesk DWG TrueView"); list.Add(@"DWG TrueView");
-      } else if (clean.IndexOf("K-Lite", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"K-Lite Codec Pack"); list.Add(@"K-Lite Mega"); list.Add(@"K-Lite");
-      } else if (clean.IndexOf("IdeaShare", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Huawei IdeaShare"); list.Add(@"IdeaShare");
-      } else if (clean.IndexOf("Google Chrome", StringComparison.OrdinalIgnoreCase) >= 0 || clean.Equals("Chrome", StringComparison.OrdinalIgnoreCase)) {
-        list.Add(@"Google Chrome");
-      } else if (clean.IndexOf("Google Earth", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Google Earth Pro"); list.Add(@"Google Earth");
-      } else if (clean.IndexOf("Teams", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Microsoft Teams"); list.Add(@"MSTeams");
-      } else if (clean.IndexOf("Zoom", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Zoom Workplace"); list.Add(@"Zoom Meetings"); list.Add(@"Zoom");
-      } else if (clean.IndexOf("Webex", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Cisco Webex"); list.Add(@"Webex Meetings"); list.Add(@"Webex");
-      } else if (clean.IndexOf("Power BI", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Microsoft Power BI Desktop"); list.Add(@"Power BI Desktop"); list.Add(@"Power BI");
-      } else if (clean.IndexOf("Citrix Workspace", StringComparison.OrdinalIgnoreCase) >= 0 || clean.IndexOf("Citrix", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Citrix Workspace"); list.Add(@"Citrix Receiver");
-      } else if (clean.IndexOf("Xerox Workplace", StringComparison.OrdinalIgnoreCase) >= 0 || clean.IndexOf("Xerox", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Xerox Workplace Cloud Client"); list.Add(@"Xerox Workplace"); list.Add(@"Xerox Print");
-      } else if (clean.IndexOf("Cortex", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Cortex XDR"); list.Add(@"Cortex"); list.Add(@"Palo Alto Networks Cortex"); list.Add(@"Cyvera");
-      } else if (clean.IndexOf("GlobalProtect", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"GlobalProtect"); list.Add(@"Palo Alto Networks GlobalProtect");
-      } else if (clean.IndexOf("Endpoint Central", StringComparison.OrdinalIgnoreCase) >= 0 || clean.IndexOf("Desktop Central", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"ManageEngine Endpoint Central"); list.Add(@"Endpoint Central"); list.Add(@"Desktop Central Agent");
-      } else if (clean.IndexOf("Intel EMA", StringComparison.OrdinalIgnoreCase) >= 0 || clean.IndexOf("EMA", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Intel\(R\) Endpoint Management Assistant"); list.Add(@"Intel EMA"); list.Add(@"EMA Agent");
-      } else if (clean.IndexOf("Qualys", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"Qualys Cloud Agent"); list.Add(@"Qualys");
-      } else if (clean.IndexOf("ADSelfService", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"ManageEngine ADSelfService Plus"); list.Add(@"ADSelfService Plus"); list.Add(@"ADSSPAgent");
-      } else if (clean.IndexOf("HP Image Assistant", StringComparison.OrdinalIgnoreCase) >= 0 || clean.Equals("HPIA", StringComparison.OrdinalIgnoreCase)) {
-        list.Add(@"HP Image Assistant"); list.Add(@"HPIA");
-      } else if (clean.IndexOf("HP Insight", StringComparison.OrdinalIgnoreCase) >= 0) {
-        list.Add(@"HP Insight Diagnostics"); list.Add(@"HP Insight"); list.Add(@"HP System Health");
-      } else {
-        list.Add(Regex.Escape(clean));
-      }
-      return list;
+    SoftwareInfo FindMatchingSoftware(List<SoftwareInfo> apps, Rule rule) {
+      if (apps == null || rule == null) return null;
+      var patterns = rule.DisplayNamePatterns;
+      // Only literal prefixes approved in the embedded baseline; no executable paths or regex input.
+      return apps.Where(app => !string.IsNullOrWhiteSpace(app.DisplayName) &&
+        (string.Equals(app.DisplayName.Trim(), rule.Name.Trim(), StringComparison.OrdinalIgnoreCase) ||
+         (patterns != null && patterns.Any(p => !string.IsNullOrWhiteSpace(p) &&
+           (string.Equals(app.DisplayName, p, StringComparison.OrdinalIgnoreCase) || app.DisplayName.StartsWith(p + " ", StringComparison.OrdinalIgnoreCase))))))
+        .OrderByDescending(app => { System.Version version; return System.Version.TryParse(app.DisplayVersion, out version) ? version : new System.Version(0, 0); }).FirstOrDefault();
     }
 
     /// <summary>Lee el registro de Windows (HKLM y HKCU, 32 y 64 bits) sin utilizar cmd ni powershell.</summary>
@@ -1254,16 +1163,6 @@ namespace EndpointReadinessScanner {
                   var version = "" + a.GetValue("DisplayVersion");
                   var installLoc = "" + a.GetValue("InstallLocation");
 
-                  if (string.IsNullOrWhiteSpace(version) && !string.IsNullOrWhiteSpace(installLoc) && Directory.Exists(installLoc)) {
-                    try {
-                      foreach (var exe in Directory.GetFiles(installLoc, "*.exe", SearchOption.TopDirectoryOnly)) {
-                        var fi = FileVersionInfo.GetVersionInfo(exe);
-                        if (!string.IsNullOrWhiteSpace(fi.FileVersion)) { version = fi.FileVersion; break; }
-                        if (!string.IsNullOrWhiteSpace(fi.ProductVersion)) { version = fi.ProductVersion; break; }
-                      }
-                    } catch { }
-                  }
-
                   x.Add(new SoftwareInfo {
                     DisplayName = name.Trim(),
                     DisplayVersion = (version ?? "").Trim(),
@@ -1280,19 +1179,22 @@ namespace EndpointReadinessScanner {
 
     ScanResult CheckWindows() {
       try {
-        var w = baseline.Windows;
-        if (w == null) return Result("Windows / KB", "NO EVALUADO", "Configuración Windows", "", "Falta la sección Windows.", "Complete Baseline.json.");
-        var issues = new List<string>();
-        if (!string.IsNullOrWhiteSpace(w.Edition) && device.Windows.IndexOf(w.Edition, StringComparison.OrdinalIgnoreCase) < 0) issues.Add("Edición requerida: " + w.Edition);
-        int mb; if (int.TryParse(w.MinimumBuild, out mb) && int.Parse(device.Build) < mb) issues.Add("Build mínimo: " + mb);
-        if (w.MinimumUBR > 0 && device.UBR < w.MinimumUBR) issues.Add("UBR mínimo: " + w.MinimumUBR);
+        // Always collect the available inventory, even when TI has not defined the acceptance standard.
         var kb = new List<string>();
-        using (var s = new ManagementObjectSearcher("SELECT HotFixID FROM Win32_QuickFixEngineering"))
-          foreach (ManagementObject o in s.Get()) kb.Add("" + o["HotFixID"]);
-        foreach (var k in w.ApprovedKB ?? new List<string>()) if (!kb.Contains(k, StringComparer.OrdinalIgnoreCase)) issues.Add("KB faltante: " + k);
-        string det = "Edición: " + device.Windows + "\r\nBuild: " + device.Build + "." + device.UBR + "\r\nKB instaladas: " + string.Join(", ", kb);
-        return issues.Any() ? Result("Windows / KB", "FALLA", "Edición, build, UBR y KB según baseline", det, string.Join("\r\n", issues), "Instale las actualizaciones aprobadas y revalide.") : Result("Windows / KB", "OK", "Edición, build, UBR y KB según baseline", det, "", "");
-      } catch (Exception e) { return Result("Windows / KB", "NO EVALUADO", "Consultar Windows y KB", "", e.Message, "Revise permisos y revalide."); }
+        using (var search = new ManagementObjectSearcher("SELECT HotFixID FROM Win32_QuickFixEngineering")) {
+          search.Options.Timeout = TimeSpan.FromSeconds(baseline.ScanTimeoutSeconds);
+          foreach (ManagementObject item in search.Get()) {
+            using (item) { string id = Convert.ToString(item["HotFixID"]); if (!string.IsNullOrWhiteSpace(id)) kb.Add(id); }
+          }
+        }
+        var check = SecurityPolicy.EvaluateWindows(baseline.Windows, device, kb);
+        return Result("Windows / KB", check.Status, "Edición, build, UBR y KB del estándar aprobado por TI (inventario QFE limitado)",
+          SecurityPolicy.WindowsInventory(device, kb), check.Status == "OK" ? "" : check.Details,
+          check.Status == "ADVERTENCIA" ? "TI debe completar el estándar y generar una nueva versión aprobada." : check.Status == "OK" ? "" : "Revise el inventario y las actualizaciones aprobadas; vuelva a validar.");
+      } catch (Exception e) {
+        return Result("Windows / KB", "NO EVALUADO", "Consultar Windows y KB", SecurityPolicy.WindowsInventory(device, null),
+          e.Message, "Revise permisos y revalide.");
+      }
     }
 
     ScanResult CheckWindowsUpdate() { return RunOnSta(CheckWindowsUpdateCore); }
@@ -1307,21 +1209,21 @@ namespace EndpointReadinessScanner {
         if (sessionType == null || systemInfoType == null) throw new Exception("La API de Windows Update no está disponible en este equipo.");
         object session = Activator.CreateInstance(sessionType);
         object searcher = ComMethod(session, "CreateUpdateSearcher");
-        ComPropertySet(searcher, "Online", true);
-        ComPropertySet(searcher, "ServerSelection", 2);
+        ComPropertySet(searcher, "Online", rule.Online);
+        ComPropertySet(searcher, "ServerSelection", SecurityPolicy.UpdateServer(rule.UpdateSource));
         object searchResult = ComMethod(searcher, "Search", "IsInstalled=0 and IsHidden=0");
         object updates = ComProperty(searchResult, "Updates");
         int updateCount = Convert.ToInt32(ComProperty(updates, "Count"));
+        int resultCode = Convert.ToInt32(ComProperty(searchResult, "ResultCode"));
         var titles = new List<string>();
         for (int i = 0; i < Math.Min(updateCount, 10); i++) { object update = ComIndexedProperty(updates, "Item", i); titles.Add("- " + Convert.ToString(ComProperty(update, "Title"))); }
         object systemInfo = Activator.CreateInstance(systemInfoType);
         bool rebootRequired = Convert.ToBoolean(ComProperty(systemInfo, "RebootRequired"));
-        var detected = new List<string> { "Actualizaciones pendientes: " + updateCount, "Reinicio pendiente: " + (rebootRequired ? "Sí" : "No") };
+        var detected = new List<string> { "Pendientes" + (rule.Online ? "" : " en caché") + ": " + updateCount + "; reinicio pendiente: " + (rebootRequired ? "Sí" : "No"), "Fuente: " + (rule.UpdateSource ?? "Default") + "; búsqueda en línea: " + rule.Online + (rule.Online ? "" : "; la consulta local no acredita vigencia del catálogo") };
         if (titles.Any()) { detected.Add(""); detected.Add("ACTUALIZACIONES DEL SISTEMA PENDIENTES (REQUIERE ATENCIÓN):"); detected.AddRange(titles); if (updateCount > titles.Count) detected.Add("- y " + (updateCount - titles.Count) + " más"); }
-        var problems = new List<string>();
-        if (rule.RequireNoPendingUpdates && updateCount > 0) problems.Add(updateCount + " actualización(es) pendiente(s).");
-        if (rule.RequireNoReboot && rebootRequired) problems.Add("Hay un reinicio pendiente para completar actualizaciones.");
-        return problems.Any() ? Result("Windows Update", "ADVERTENCIA", "Sin actualizaciones ni reinicios pendientes.", string.Join("\r\n", detected), string.Join("\r\n", problems), "Instale las actualizaciones indicadas, reinicie si se solicita y vuelva a ejecutar el escaneo.") : Result("Windows Update", "OK", "Sin actualizaciones ni reinicios pendientes.", string.Join("\r\n", detected), "", "");
+        var check = SecurityPolicy.EvaluateUpdates(rule, resultCode, updateCount, rebootRequired);
+        return Result("Windows Update", check.Status, "Sin incumplimientos de Windows Update según el baseline.", string.Join("\r\n", detected),
+          check.Status == "OK" ? "" : check.Details, check.Status == "OK" ? "" : "Revise las actualizaciones y la fuente autorizada con TI; vuelva a validar.");
       } catch (Exception e) { return Result("Windows Update", "NO EVALUADO", "Consultar actualizaciones pendientes de Windows", "", RootExceptionMessage(e), "Compruebe el servicio Windows Update, la conectividad y vuelva a validar."); }
     }
 
@@ -1333,7 +1235,7 @@ namespace EndpointReadinessScanner {
     static ScanResult RunOnSta(Func<ScanResult> action) {
       ScanResult result = null; Exception error = null;
       var thread = new Thread(() => { try { result = action(); } catch (Exception e) { error = e; } });
-      thread.SetApartmentState(ApartmentState.STA); thread.Start(); thread.Join();
+      thread.IsBackground = true; thread.SetApartmentState(ApartmentState.STA); thread.Start(); thread.Join();
       if (error != null) throw error;
       return result;
     }
@@ -1345,8 +1247,8 @@ namespace EndpointReadinessScanner {
           return Result("Wi-Fi corporativa", "OK", "Control Wi-Fi no requerido", "Control deshabilitado en Baseline.json.", "", "");
         if (wifi == null || string.IsNullOrWhiteSpace(wifi.Ssid) || Encoding.UTF8.GetByteCount(wifi.Ssid) > 32)
           return Result("Wi-Fi corporativa", "ADVERTENCIA", "SSID corporativo válido definido en Baseline.json", "SSID ausente o inválido.", "Configure un SSID de hasta 32 bytes.", "Revise CorporateWifi.Ssid.");
-        ProtectionCheck check = NativeSecurityChecks.EvaluateWifi(wifi.Ssid, NativeSecurityChecks.ReadWifi());
-        return Result("Wi-Fi corporativa", check.Status, "Conexión activa al SSID: " + wifi.Ssid, check.Details,
+        ProtectionCheck check = NativeSecurityChecks.EvaluateWifi(wifi.Ssid, NativeSecurityChecks.ReadWifi(), wifi.RequireSecurity, wifi.RequireOneX, wifi.ProfileName);
+        return Result("Wi-Fi corporativa", check.Status, "SSID esperado: " + wifi.Ssid + "; seguridad: " + wifi.RequireSecurity + "; 802.1X: " + wifi.RequireOneX + "; perfil: " + (wifi.ProfileName ?? "sin requisito") + ". No acredita VLAN ni identidad del servidor.", check.Details,
           check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? "No se pudo consultar la conexión Wi-Fi." : "El equipo no tiene una conexión activa al SSID corporativo requerido.",
           check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? "Revise el servicio WLAN AutoConfig y los permisos de ubicación de Windows; vuelva a validar." : "Conecte el equipo a " + wifi.Ssid + " y vuelva a ejecutar el escaneo.");
       } catch (Exception e) {
@@ -1356,9 +1258,6 @@ namespace EndpointReadinessScanner {
     }
 
     static int MatchInt(string s, string p) { var m = Regex.Match(s, p, RegexOptions.IgnoreCase); int n; return m.Success && int.TryParse(m.Groups[1].Value, out n) ? n : 0; }
-    static string Run(string file, string args) { var p = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true }); string o = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd(); p.WaitForExit(); if (p.ExitCode != 0) throw new Exception(o); return o; }
-    static string RunRaw(string file, string args) { var p = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true }); string o = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd(); p.WaitForExit(); return o; }
-
     void CopySummaryToClipboard() {
       try {
         if (results == null || results.Count == 0 || device == null) {
@@ -1384,40 +1283,25 @@ namespace EndpointReadinessScanner {
       }
     }
 
-    void ClearPreviousEvidence() {
-      string evidenceRoot = Path.Combine(root, "Evidence");
-      Directory.CreateDirectory(evidenceRoot);
-      foreach (string item in Directory.GetFileSystemEntries(evidenceRoot)) RemovePreviousEvidenceItem(item);
-      evidenceFolder = null;
-      evidenceReady = false;
-      Log("Previous temporary evidence cleanup completed. Locked files are retried on the next full scan.");
-    }
-
-    void RemovePreviousEvidenceItem(string item) {
-      try {
-        if (Directory.Exists(item)) {
-          foreach (string child in Directory.GetFileSystemEntries(item)) RemovePreviousEvidenceItem(child);
-          if (Directory.GetFileSystemEntries(item).Length == 0) Directory.Delete(item);
-        } else File.Delete(item);
-      } catch (IOException ex) { Log("EVIDENCE CLEANUP PENDING: " + item + " | " + ex.Message); }
-      catch (UnauthorizedAccessException ex) { Log("EVIDENCE CLEANUP PENDING: " + item + " | " + ex.Message); }
-    }
     void CreateEvidence() {
       evidenceReady = false;
       var now = DateTime.Now;
       string serial = Regex.Replace(device.Serial ?? "UNKNOWN", @"[^a-zA-Z0-9._-]", "_");
-      if (evidenceFolder == null) evidenceFolder = Path.Combine(root, "Evidence", now.ToString("yyyy"), now.ToString("MM"), serial + "_" + now.ToString("yyyyMMdd_HHmmss"));
-      Directory.CreateDirectory(evidenceFolder);
+      if (evidenceFolder == null) evidenceFolder = EvidenceStore.NewRun(storageRoot, serial, now);
+      EvidenceStore.RejectLinks(evidenceFolder);
+      foreach (string name in new[] { "Resultado.json", "Resumen.txt", "Auditoria.log", "Reporte.pdf", "Integrity.json" })
+        EvidenceStore.RejectLinks(Path.Combine(evidenceFolder, name));
       string final = ScanWorkflow.IsReady(results) ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA";
-      var data = new { Scanner = new { Name = "Endpoint Readiness Scanner", Version }, BaselineVersion = baseline.BaselineVersion, Device = device, Execution = new { Date = started.ToString("yyyy-MM-dd"), Time = started.ToString("HH:mm:ss"), LastCompleted = now.ToString("s"), Revalidations = revalidations }, Results = results, FinalResult = final };
+      var data = new { Scanner = new { Name = "Endpoint Readiness Scanner", Version, SHA256 = SecurityPolicy.Hash(File.ReadAllBytes(Application.ExecutablePath)) }, BaselineVersion = baseline.BaselineVersion, BaselineSHA256 = SecurityPolicy.ApprovedBaselineHash(), BaselineTrust = "EmbeddedReleasePin", Device = device, Execution = new { ExecutedBy = Environment.UserDomainName + "\\" + Environment.UserName, Date = started.ToString("yyyy-MM-dd"), Time = started.ToString("HH:mm:ss"), LastCompleted = now.ToString("s"), Revalidations = revalidations }, Results = results, FinalResult = final };
       File.WriteAllText(Path.Combine(evidenceFolder, "Resultado.json"), new JavaScriptSerializer().Serialize(data), Encoding.UTF8);
       File.WriteAllLines(Path.Combine(evidenceFolder, "Resumen.txt"), new[] { "Endpoint Readiness Scanner " + Version, "Equipo: " + device.Hostname, "Marca: " + device.Manufacturer, "Modelo: " + device.Model, "Tipo: " + device.SystemType, "Serial: " + device.Serial, "Usuario: " + device.User, "Fecha Validación: " + device.ValidationDate, "Resultado: " + final, "" }.Concat(results.Select(r => "[" + r.Status + "] " + r.Name + " - " + r.Problem)), Encoding.UTF8);
       File.WriteAllText(Path.Combine(evidenceFolder, "Auditoria.log"), "Inicio: " + started.ToString("s") + "\r\nFin: " + DateTime.Now.ToString("s") + "\r\nResultado: " + final, Encoding.UTF8);
       pdfPath = Path.Combine(evidenceFolder, "Reporte.pdf");
       PdfReportWriter.Save(pdfPath, device, results, Version, baseline.BaselineVersion, started, now, revalidations);
+      EvidenceStore.Seal(evidenceFolder, Application.ExecutablePath, SecurityPolicy.ApprovedBaselineHash(), baseline.BaselineVersion);
       evidenceReady = true;
       Log("Evidence created: " + evidenceFolder);
     }
-    void Log(string text) { Directory.CreateDirectory(Path.Combine(root, "Logs")); File.AppendAllText(Path.Combine(root, "Logs", "Scanner.log"), DateTime.Now.ToString("s") + " " + text + Environment.NewLine); }
+    void Log(string text) { string folder = Path.Combine(storageRoot, "Logs"); EvidenceStore.PrivateDirectory(folder); string path = Path.Combine(folder, "Scanner.log"); EvidenceStore.RejectLinks(path); File.AppendAllText(path, DateTime.Now.ToString("s") + " " + text + Environment.NewLine); }
   }
 }

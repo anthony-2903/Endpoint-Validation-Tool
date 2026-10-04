@@ -8,11 +8,13 @@ const SOURCE_FOLDER = "Endpoint-Validation-Tool-main";
 const site = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = resolve(site, "..");
 const desktop = resolve(root, SOURCE_FOLDER);
-const baseline = JSON.parse(readFileSync(resolve(desktop, "Baseline.json"), "utf8"));
+const baselineBytes = readFileSync(resolve(desktop, "Baseline.json"));
+const baseline = JSON.parse(baselineBytes.toString("utf8"));
 const version = baseline.BaselineVersion;
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error("BaselineVersion debe tener formato x.y.z");
 const files = Object.fromEntries(["EndpointReadinessScanner.exe", "Baseline.json", "README.txt"].map(name => [name, new Uint8Array(readFileSync(resolve(desktop, name)))]));
 if (files["EndpointReadinessScanner.exe"][0] !== 0x4d || files["EndpointReadinessScanner.exe"][1] !== 0x5a) throw new Error("El ejecutable no es una aplicación de Windows válida");
+if (!Buffer.from(files["EndpointReadinessScanner.exe"]).includes(baselineBytes)) throw new Error("El ejecutable no contiene este baseline aprobado. Compila la aplicación antes de empaquetar; firma después de compilar.");
 // Una misma versión con los mismos archivos produce el mismo ZIP y hash.
 const archive = zipSync(files, { level: 6, mtime: new Date("2020-01-01T00:00:00Z") });
 const sha256 = createHash("sha256").update(archive).digest("hex");

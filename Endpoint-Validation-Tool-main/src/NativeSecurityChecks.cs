@@ -17,11 +17,15 @@ namespace EndpointReadinessScanner {
     internal bool Connected;
     internal byte[] Ssid;
     internal string Error;
+    internal bool SecurityEnabled, OneXEnabled;
+    internal string ProfileName;
+    internal int AuthAlgorithm, CipherAlgorithm;
   }
 
   // Read-only Windows APIs. No shell processes, connection changes, or key queries.
   internal static class NativeSecurityChecks {
-    [DllImport("wscapi.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("wscapi.dll", ExactSpelling = true, CallingConvention = CallingConvention.Winapi)]
     static extern int WscGetSecurityProviderHealth(uint providers, out int health);
 
     internal static ProtectionCheck ReadAntivirus() {
@@ -59,13 +63,13 @@ namespace EndpointReadinessScanner {
       return new ProtectionCheck(disabled ? "FALLA" : "OK", "Perfiles en uso: " + string.Join(", ", details));
     }
 
-    internal static ProtectionCheck EvaluateWifi(string requiredSsid, IList<WifiConnection> connections) {
+    internal static ProtectionCheck EvaluateWifi(string requiredSsid, IList<WifiConnection> connections, bool requireSecurity = false, bool requireOneX = false, string profileName = null) {
       byte[] expected = Encoding.UTF8.GetBytes(requiredSsid);
       var details = connections.Select(c => "Interfaz: " + c.Name + " | Estado: " +
         (c.Error != null ? "NO EVALUADO (" + c.Error + ")" : c.Connected ? "Conectado" : "No conectado") +
-        " | SSID: " + (c.Connected && c.Ssid != null ? Encoding.UTF8.GetString(c.Ssid) : "No disponible")).ToList();
+        " | SSID: " + (c.Connected && c.Ssid != null ? Encoding.UTF8.GetString(c.Ssid) : "No disponible") + " | Seguridad: " + c.SecurityEnabled + " | 802.1X: " + c.OneXEnabled + " | Perfil: " + c.ProfileName).ToList();
       string detected = details.Count == 0 ? "No se detectaron interfaces Wi-Fi." : string.Join("\r\n", details);
-      bool match = connections.Any(c => c.Error == null && c.Connected && c.Ssid != null && c.Ssid.SequenceEqual(expected));
+      bool match = connections.Any(c => c.Error == null && c.Connected && c.Ssid != null && c.Ssid.SequenceEqual(expected) && (!requireSecurity || c.SecurityEnabled) && (!requireOneX || c.OneXEnabled) && (string.IsNullOrWhiteSpace(profileName) || string.Equals(c.ProfileName, profileName, StringComparison.Ordinal)));
       return new ProtectionCheck(match ? "OK" : connections.Any(c => c.Error != null) ? "NO EVALUADO" : "FALLA", detected);
     }
 
@@ -96,15 +100,20 @@ namespace EndpointReadinessScanner {
       internal int SecurityEnabled, OneXEnabled, AuthAlgorithm, CipherAlgorithm;
     }
 
-    [DllImport("wlanapi.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("wlanapi.dll", ExactSpelling = true, CallingConvention = CallingConvention.Winapi)]
     static extern uint WlanOpenHandle(uint version, IntPtr reserved, out uint negotiatedVersion, out IntPtr handle);
-    [DllImport("wlanapi.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("wlanapi.dll", ExactSpelling = true, CallingConvention = CallingConvention.Winapi)]
     static extern uint WlanCloseHandle(IntPtr handle, IntPtr reserved);
-    [DllImport("wlanapi.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("wlanapi.dll", ExactSpelling = true, CallingConvention = CallingConvention.Winapi)]
     static extern uint WlanEnumInterfaces(IntPtr handle, IntPtr reserved, out IntPtr interfaces);
-    [DllImport("wlanapi.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("wlanapi.dll", ExactSpelling = true, CallingConvention = CallingConvention.Winapi)]
     static extern uint WlanQueryInterface(IntPtr handle, ref Guid id, int opcode, IntPtr reserved, out uint size, out IntPtr data, out int valueType);
-    [DllImport("wlanapi.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("wlanapi.dll", ExactSpelling = true, CallingConvention = CallingConvention.Winapi)]
     static extern void WlanFreeMemory(IntPtr memory);
 
     static void Verify(uint error) { if (error != 0) throw new Win32Exception((int)error); }
@@ -130,6 +139,8 @@ namespace EndpointReadinessScanner {
               var attributes = (WlanConnectionAttributes)Marshal.PtrToStructure(data, typeof(WlanConnectionAttributes));
               if (attributes.Association.Ssid.Length > 32) throw new InvalidOperationException("SSID WLAN inválido.");
               connection.Connected = attributes.State == 1;
+              connection.SecurityEnabled = attributes.SecurityEnabled != 0; connection.OneXEnabled = attributes.OneXEnabled != 0;
+              connection.ProfileName = attributes.ProfileName; connection.AuthAlgorithm = attributes.AuthAlgorithm; connection.CipherAlgorithm = attributes.CipherAlgorithm;
               connection.Ssid = attributes.Association.Ssid.Bytes.Take((int)attributes.Association.Ssid.Length).ToArray();
             } catch (Exception e) { connection.Error = e.Message; }
             finally { if (data != IntPtr.Zero) WlanFreeMemory(data); }

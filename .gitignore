@@ -1,2 +1,6 @@
 Evidence/
 Logs/
+
+# Never version signing private keys
+*.pfx
+*.p12

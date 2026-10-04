@@ -42,10 +42,10 @@ namespace EndpointReadinessScanner {
       Text(Margin, y, results.Count(r => r.Status == "OK") + " de " + results.Count + " controles completos · Baseline " + Clean(baseline), 10, false, Muted); y += 32;
       InfoPair("EQUIPO", d.Hostname, "NÚMERO DE SERIE", d.Serial);
       InfoPair("FABRICANTE / MODELO", Join(d.Manufacturer, d.Model), "TIPO DE EQUIPO", d.SystemType);
-      InfoPair("USUARIO", d.User, "DOMINIO", d.Domain);
+      InfoPair("EJECUTADO POR", d.User, "DOMINIO", d.Domain);
       InfoPair("SISTEMA OPERATIVO", Join(d.Windows, d.Version), "BUILD / UBR", (d.Build ?? "") + "." + d.UBR);
       InfoPair("ESCANEO INICIAL", started.ToString("dd/MM/yyyy HH:mm:ss"), "ÚLTIMA VALIDACIÓN", completed.ToString("dd/MM/yyyy HH:mm:ss"));
-      Text(Margin, y + 3, "Revalidaciones realizadas: " + revalidations + ". Los controles OK conservan su fecha original de revisión.", 8, false, Muted); y += 29;
+      Text(Margin, y + 3, "Revalidaciones realizadas: " + revalidations + ". Se repiten todos los controles antes del APTO final.", 8, false, Muted); y += 29;
       SummaryHeader(false);
       foreach (var r in results) {
         var name = Wrap(r.Name, 9, false, 247);
@@ -58,7 +58,7 @@ namespace EndpointReadinessScanner {
         y += height;
       }
       y += 18;
-      Block("Alcance", "El reporte refleja los estados consultados al momento indicado. Una revalidación actualiza únicamente los controles pendientes; los controles previamente OK no se repiten.");
+      Block("Alcance", "El reporte refleja los estados consultados al momento indicado. La revalidación empieza por los controles pendientes y repite los siete controles antes de emitir APTO. Los resultados pueden cambiar después de la revisión.");
       NewPage(false);
       foreach (var r in results) {
         currentControl = r.Name;

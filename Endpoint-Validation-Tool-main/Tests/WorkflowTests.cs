@@ -66,81 +66,60 @@ static class WorkflowTests {
     string folder = Path.Combine(Path.GetTempPath(), "EndpointEvidenceTest_" + Guid.NewGuid().ToString("N"));
     try {
       using (var form = new ScannerForm()) {
-        Set(form, "root", folder);
+        Set(form, "storageRoot", folder);
         Set(form, "device", new Device { Hostname = "EQUIPO-PRUEBA", Serial = "DEMO-001", Build = "26100" });
-        Set(form, "baseline", new Baseline { BaselineVersion = "1.5.1" });
+        Set(form, "baseline", new Baseline { BaselineVersion = SecurityPolicy.Version });
         Set(form, "started", new DateTime(2026,9,30,10,15,0));
-        var results = (List<ScanResult>)Field(form, "results");
-        results.AddRange(Sample());
+        var results = (List<ScanResult>)Field(form, "results"); results.AddRange(Sample());
         Call(form, "UpdateActionButtons");
-        Assert(!((Button)Field(form, "revalidate")).Enabled && !((Button)Field(form, "openPdf")).Enabled, "New session disables revalidation and PDF until full scan completes");
-        Set(form, "completeScan", true);
-        Call(form, "CreateEvidence");
-        Call(form, "UpdateActionButtons");
-        string evidence = (string)Field(form, "evidenceFolder");
-        Assert(File.Exists(Path.Combine(evidence, "Reporte.pdf")) && ((Button)Field(form, "openPdf")).Enabled, "Completed evidence includes automatic PDF and enables open button");
-        string pdf = Path.Combine(evidence, "Reporte.pdf");
-        var launch = PdfReportOpener.CreateStartInfo(pdf, @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe");
-        Assert(launch.FileName.EndsWith("msedge.exe") && launch.Arguments.StartsWith("--new-window \"file:///") && launch.Arguments.Contains("Reporte.pdf"), "PDF opens directly in Edge with a quoted local file URI");
-        Assert(PdfReportOpener.CreateStartInfo(pdf, null).FileName == Path.GetFullPath(pdf), "Default reader is available when Edge is absent");
-        bool missingRejected = false;
-        try { PdfReportOpener.CreateStartInfo(Path.Combine(folder, "missing.pdf"), null); } catch (FileNotFoundException) { missingRejected = true; }
-        Assert(missingRejected, "Missing PDF produces explicit error rather than silently doing nothing");
-        string specialPdf = Path.Combine(folder, "Reporte #1 español.pdf"); File.Copy(pdf, specialPdf);
-        Assert(PdfReportOpener.CreateStartInfo(specialPdf, "msedge.exe").Arguments.Contains("%23") && PdfReportOpener.CreateStartInfo(specialPdf,"msedge.exe").Arguments.Contains("%20"), "Spaces and hash signs in PDF paths are URI escaped");
-        string preview = PdfReportOpener.CreatePreviewCopy(pdf);
-        Assert(Path.GetDirectoryName(preview) != Path.GetDirectoryName(pdf) && File.ReadAllBytes(preview).SequenceEqual(File.ReadAllBytes(pdf)), "PDF reader receives an identical temporary copy outside evidence");
-        using (var opened = new FileStream(preview, FileMode.Open, FileAccess.Read, FileShare.Read)) {
-          File.WriteAllBytes(pdf, File.ReadAllBytes(specialPdf));
-          File.Delete(pdf);
-          Assert(!File.Exists(pdf) && opened.Length > 0, "Open preview does not prevent overwriting or deleting evidence PDF");
-          File.Copy(specialPdf, pdf);
-          string secondPreview = PdfReportOpener.CreatePreviewCopy(pdf);
-          Assert(File.Exists(secondPreview) && secondPreview != preview, "Locked preview does not block opening a newer report");
-          File.Delete(secondPreview);
-        }
-        File.Delete(preview);
-        Assert(((Button)Field(form, "revalidate")).Enabled, "Completed scan with pending controls enables revalidation");
-        results.ForEach(r => { r.Status = "OK"; r.EvaluatedAt = "2026-09-30 10:30:00"; });
-        Set(form, "revalidations", 1);
-        Call(form, "CreateEvidence");
-        Call(form, "UpdateActionButtons");
-        Assert(evidence == (string)Field(form, "evidenceFolder") && Directory.GetFiles(Path.Combine(folder, "Evidence"), "Reporte.pdf", SearchOption.AllDirectories).Length == 1, "Partial validation overwrites current evidence without creating history");
-        var json = new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(evidence, "Resultado.json")));
-        Assert((string)json["FinalResult"] == "APTO PARA ENTREGA" && File.ReadAllText(Path.Combine(evidence, "Resumen.txt")).Contains("APTO PARA ENTREGA"), "Updated JSON and text evidence use merged verdict");
-        Assert(((Dictionary<string,object>)json["Execution"])["Revalidations"].ToString() == "1", "Evidence records revalidation count");
-        Assert(!((Button)Field(form, "revalidate")).Enabled, "All OK scan disables unnecessary revalidation");
+        Assert(!((Button)Field(form, "revalidate")).Enabled && !((Button)Field(form, "openPdf")).Enabled, "New session has no valid evidence");
+        Set(form, "completeScan", true); Call(form, "CreateEvidence"); Call(form, "UpdateActionButtons");
+        string first = (string)Field(form, "evidenceFolder"); string pdf = Path.Combine(first, "Reporte.pdf");
+        Assert(File.Exists(pdf) && File.Exists(Path.Combine(first, "Integrity.json")), "Evidence includes PDF and integrity manifest");
+        string originalJson = File.ReadAllText(Path.Combine(first, "Resultado.json"));
+        File.WriteAllText(Path.Combine(first, "Documento-del-usuario.txt"), "DO NOT DELETE");
+        DesktopLauncher.ValidateTarget(pdf);
+        bool rejected = false; try { DesktopLauncher.ValidateTarget(Path.Combine(first, "Resultado.json")); } catch (InvalidOperationException) { rejected = true; }
+        Assert(rejected, "Desktop opener rejects executable and non-PDF targets");
+        results.ForEach(r => { r.Status = "OK"; r.EvaluatedAt = "2026-10-04 10:30:00"; });
+        Set(form, "revalidations", 1); Set(form, "evidenceFolder", null); Call(form, "CreateEvidence"); Call(form, "UpdateActionButtons");
+        string second = (string)Field(form, "evidenceFolder");
+        Assert(first != second && File.Exists(pdf), "A new validation keeps prior evidence");
+        Assert(File.ReadAllText(Path.Combine(first, "Resultado.json")) == originalJson && File.ReadAllText(Path.Combine(first, "Documento-del-usuario.txt")) == "DO NOT DELETE", "Earlier reports and user files remain unchanged");
+        var json = new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(second, "Resultado.json")));
+        Assert((string)json["FinalResult"] == "APTO PARA ENTREGA" && ((string)json["BaselineSHA256"]).Length == 64, "Reports include verdict and approved baseline identity");
+        var integrity = new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(second, "Integrity.json")));
+        var hashes = (Dictionary<string,object>)integrity["Files"];
+        Assert((string)hashes["Reporte.pdf"] == SecurityPolicy.Hash(File.ReadAllBytes(Path.Combine(second, "Reporte.pdf"))), "Manifest matches the PDF bytes");
+        Assert(!((Button)Field(form, "revalidate")).Enabled, "All-OK session disables unnecessary partial scan");
         Set(form, "isScanning", true); Call(form, "UpdateActionButtons");
-        Assert(new[] {"scan","revalidate","openPdf","evidence","copySummary"}.All(name => !((Button)Field(form,name)).Enabled), "Concurrent scan and stale evidence actions disabled during validation");
+        Assert(new[] {"scan","revalidate","openPdf","evidence","copySummary"}.All(name => !((Button)Field(form,name)).Enabled), "Actions are disabled while scanning");
         Set(form, "isScanning", false); Set(form, "evidenceReady", false); Call(form, "UpdateActionButtons");
-        Assert(!((Button)Field(form,"openPdf")).Enabled && !((Button)Field(form,"evidence")).Enabled, "Failed evidence update does not expose previous PDF");
-        Call(form, "ClearPreviousEvidence");
-        Assert(Directory.GetFiles(Path.Combine(folder,"Evidence"), "*", SearchOption.AllDirectories).Length == 0, "New full scan removes previous temporary evidence");
-        string legacyFolder = Path.Combine(folder,"Evidence","legacy"); Directory.CreateDirectory(legacyFolder);
-        string legacyPdf = Path.Combine(legacyFolder,"Reporte.pdf"); File.WriteAllText(legacyPdf,"locked legacy report");
-        File.WriteAllText(Path.Combine(legacyFolder,"Resumen.txt"), "old evidence");
-        using (var opened = new FileStream(legacyPdf, FileMode.Open, FileAccess.Read, FileShare.Read)) {
-          Call(form,"ClearPreviousEvidence");
-          Assert(File.Exists(legacyPdf) && !File.Exists(Path.Combine(legacyFolder,"Resumen.txt")) && Field(form,"evidenceFolder") == null, "Legacy locked PDF does not abort full scan cleanup");
-          Call(form,"CreateEvidence");
-          Assert((string)Field(form,"evidenceFolder") != legacyFolder && File.Exists((string)Field(form,"pdfPath")), "New scan can generate evidence while legacy PDF remains open");
-        }
-        Call(form,"ClearPreviousEvidence");
-        Assert(!Directory.Exists(legacyFolder) && Directory.GetFiles(Path.Combine(folder,"Evidence"), "*", SearchOption.AllDirectories).Length == 0, "Next scan removes legacy report once reader releases it");
+        Assert(!((Button)Field(form,"openPdf")).Enabled && !((Button)Field(form,"evidence")).Enabled, "Failed evidence cannot expose an earlier report as current");
       }
-    } finally { if (Directory.Exists(folder)) Directory.Delete(folder,true); }
+    } finally {
+      if (!Path.GetFullPath(folder).StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase)) throw new Exception("Invalid temporary cleanup path");
+      if (Directory.Exists(folder)) Directory.Delete(folder,true);
+    }
+  }
+  static Device PreviewDevice() {
+    return new Device { Hostname = "EQUIPO-PRUEBA", Serial = "DEMO-001", Manufacturer = "Fabricante de prueba",
+      Model = "Portátil corporativo", SystemType = "x64", User = "usuario.demo", Domain = "CORPORATIVO",
+      Windows = "Windows 11 Enterprise", Version = "24H2", Build = "26100", UBR = 5000 };
   }
   internal static void RenderPreview(string path) {
     Directory.CreateDirectory(Path.GetDirectoryName(path));
-    var d = new Device { Hostname = "EQUIPO-PRUEBA", Serial = "DEMO-001", Manufacturer = "Fabricante de prueba",
-      Model = "Portátil corporativo", SystemType = "x64", User = "usuario.demo", Domain = "CORPORATIVO",
-      Windows = "Windows 11 Enterprise", Version = "24H2", Build = "26100", UBR = 5000 };
+    var d = PreviewDevice();
     var results = Sample();
     PdfReportWriter.Save(path, d, results, "1.5.1", "1.5.1", new DateTime(2026,9,30,10,15,0), new DateTime(2026,9,30,10,30,0), 1);
     results[3].Detected = string.Join("\n", Enumerable.Range(1, 110).Select(i => "Aplicación " + i + ": versión verificada; detección e información técnica de prueba."));
     results[3].Action = new string('W', 600) + " FIN-DETALLE-LARGO";
     PdfReportWriter.Save(Path.Combine(Path.GetDirectoryName(path), "Reporte-largo.pdf"), d, results, "1.5.1", "1.5.1", DateTime.Now, DateTime.Now, 1);
     Console.WriteLine("PDF preview: " + path);
+    RenderInterfacePreview(Path.GetDirectoryName(path));
+  }
+  internal static void RenderInterfacePreview(string folder) {
+    Directory.CreateDirectory(folder);
     using (var form = new PreviewForm()) {
       form.ShowInTaskbar = false;
       form.StartPosition = FormStartPosition.Manual;
@@ -148,18 +127,25 @@ static class WorkflowTests {
       form.Opacity = 0;
       form.Show();
       Application.DoEvents();
-      Set(form, "device", d);
+      Set(form, "device", PreviewDevice());
       var rows = (List<ScanResult>)Field(form, "results"); rows.AddRange(Sample());
       Set(form,"selectedIndex",1);
       Call(form,"DisplayDevice"); Call(form,"Bind"); Call(form,"ShowDetails");
-      foreach (var size in new[] { new Size(1100,780), new Size(880,620) }) {
+      foreach (var size in new[] { new Size(1100,780), new Size(1920,1080), new Size(3840,2160), new Size(880,620), new Size(1100,780) }) {
         form.Size = size;
         typeof(Form).GetMethod("OnShown", BindingFlags.Instance|BindingFlags.NonPublic).Invoke(form,new object[] { EventArgs.Empty });
+        Application.DoEvents();
         using (var bitmap = new Bitmap(form.Width, form.Height)) {
           form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, form.Size));
-          bitmap.Save(Path.Combine(Path.GetDirectoryName(path), "Interfaz-" + size.Width + ".png"));
+          bitmap.Save(Path.Combine(folder, "Interfaz-" + size.Width + ".png"));
+        }
+        var header = (Control)Field(form, "header");
+        using (var bitmap = new Bitmap(header.Width, header.Height)) {
+          header.DrawToBitmap(bitmap, header.ClientRectangle);
+          bitmap.Save(Path.Combine(folder, "Cabecera-" + size.Width + ".png"));
         }
       }
     }
+    Console.WriteLine("UI preview: " + folder);
   }
 }

@@ -66,7 +66,7 @@ incluido en Git para que la compilación de Cloudflare pueda empaquetarlo.
 
 Se conserva `components/DownloadConfigurator.tsx`, su lógica en
 `lib/software-package.ts` y sus pruebas para poder recuperar la personalización.
-La página actual no importa ni muestra ese componente. El siguiente apartado
+La página actual no importa ni muestra ese componente. Un ZIP personalizado no es compatible con el baseline integrado de la versión 1.6.0: el escáner lo rechazará. Para cambiar requisitos hay que aprobarlos y recompilar. El siguiente apartado
 describe el funcionamiento conservado, actualmente fuera de la interfaz.
 
 La sección de descarga incluye un checklist de software adicional y un formulario para agregar aplicaciones con nombre, versión mínima opcional y obligatoriedad. El software predeterminado proviene de `Baseline.json`, se muestra bloqueado y se conserva íntegro. Las sugerencias adicionales están en `components/DownloadConfigurator.tsx`.
@@ -94,3 +94,21 @@ configuración sin modificarla. Evidence y Logs nunca se incluyen en la descarga
 Validación local: `npm run build` y `npm run typecheck`. Para previsualizar el resultado estático: `npx serve out`.
 
 Documentación: https://nextjs.org/docs/app/guides/static-exports y https://developers.cloudflare.com/pages/framework-guides/nextjs/deploy-a-static-nextjs-site/
+
+## Seguridad de la versión 1.6.0
+
+La plantilla incluida todavía requiere los valores de Windows y versiones de agentes
+aprobados por TI. El binario integra y verifica su baseline: modificarlo requiere
+compilar una nueva versión. Firma el EXE antes de ejecutar npm run build para
+que el ZIP incluya los bytes firmados. No recompiles después de firmar.
+La evidencia se conserva en LOCALAPPDATA, con manifiestos de integridad.
+Consulta ../docs/FIRMA-DIGITAL-GRATUITA.md y ../docs/CORRECCIONES-SEGURIDAD-1.6.0.md.
+
+Para preparar escritorio y web desde la raíz en una operación, utiliza
+Endpoint-Validation-Tool-main/Tools/prepare_release.ps1 -Thumbprint THUMBPRINT.
+Comprueba el certificado antes de compilar, ejecuta las pruebas aisladas, firma y
+empaqueta. Sin Thumbprint informa que la descarga está sin firma; no publica el sitio.
+
+La corrección 1.6.1 conserva el inventario de Windows sin estándar como ADVERTENCIA y
+distingue la consulta local de Windows Update completada de un error de API.
+Consulta ../docs/CORRECCIONES-WINDOWS-1.6.1.md.

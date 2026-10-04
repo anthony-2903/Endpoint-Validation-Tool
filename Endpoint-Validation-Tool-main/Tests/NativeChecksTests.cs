@@ -26,6 +26,8 @@ static class NativeChecksTests {
   [STAThread]
   static int Main(string[] args) {
     try {
+      System.Windows.Forms.Application.EnableVisualStyles();
+      System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
       Assert(NativeSecurityChecks.EvaluateAntivirus(0, 0).Status == "OK", "Healthy antivirus passes");
       Assert(NativeSecurityChecks.EvaluateAntivirus(0, 2).Status == "FALLA", "Disabled/unhealthy antivirus fails");
       Assert(NativeSecurityChecks.EvaluateAntivirus(0, 3).Status == "FALLA", "Suspended antivirus fails");
@@ -65,12 +67,15 @@ static class NativeChecksTests {
       var config = new JavaScriptSerializer().Deserialize<Baseline>(File.ReadAllText("Baseline.json"));
       Assert(config.RequiredSoftware.Count == 14 && !config.RequiredSoftware.Any(r => r.Name == "Zoom"), "Zoom removed; remaining software retained");
       total += ScanVoiceTests.Run();
+      total += SecurityTests.Run();
       total += WorkflowTests.Run();
       Console.WriteLine("Passed " + total + " regression tests.");
       int previewIndex = Array.IndexOf(args, "--voice-preview");
       if (previewIndex >= 0) ScanVoiceTests.RenderPreview(args[previewIndex + 1]);
       int pdfIndex = Array.IndexOf(args, "--pdf-preview");
       if (pdfIndex >= 0) WorkflowTests.RenderPreview(args[pdfIndex + 1]);
+      int uiIndex = Array.IndexOf(args, "--ui-preview");
+      if (uiIndex >= 0) WorkflowTests.RenderInterfacePreview(args[uiIndex + 1]);
       if (args.Contains("--native-smoke")) {
         Console.WriteLine("Native antivirus API status: " + NativeSecurityChecks.ReadAntivirus().Status);
         var firewall = (ProtectionCheck)typeof(ScannerForm).GetMethod("GetActiveFirewallInfo", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);

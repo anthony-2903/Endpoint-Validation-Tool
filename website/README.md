@@ -125,3 +125,9 @@ Las entradas se reproducen una vez y los efectos ambientales se pausan fuera de 
 Se respeta `prefers-reduced-motion`, incluido cambiar esa preferencia durante la visita.
 El contenido y la descarga siguen accesibles sin JavaScript, sin IntersectionObserver
 y al navegar con teclado.
+
+El fondo compartido (`components/SiteBackground.tsx`) añade luces azules y cian
+en movimiento y una cuadrícula desplazándose lentamente detrás de las secciones.
+Usa gradientes CSS y transformaciones, sin canvas, imágenes ni librerías adicionales.
+Es decorativo, no intercepta clics y se pausa al ocultar la pestaña. En móviles
+reduce la intensidad de la cuadrícula; con reducir movimiento queda estático.

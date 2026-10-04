@@ -8,6 +8,7 @@ export default function PageMotion() {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const reveals = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
     const ambient = Array.from(document.querySelectorAll<HTMLElement>("[data-ambient]"));
+    const background = document.querySelector<HTMLElement>("[data-background]");
     const seen = new Set<HTMLElement>();
     let revealObserver: IntersectionObserver | undefined;
     let ambientObserver: IntersectionObserver | undefined;
@@ -72,13 +73,21 @@ export default function PageMotion() {
       }
     };
 
+    const syncBackgroundVisibility = () => {
+      if (background) background.dataset.motionActive = String(!document.hidden);
+    };
+
     configure();
+    syncBackgroundVisibility();
     preference.addEventListener("change", configure);
     document.addEventListener("focusin", showFocusedContent);
+    document.addEventListener("visibilitychange", syncBackgroundVisibility);
     return () => {
       reset();
       preference.removeEventListener("change", configure);
       document.removeEventListener("focusin", showFocusedContent);
+      document.removeEventListener("visibilitychange", syncBackgroundVisibility);
+      if (background) delete background.dataset.motionActive;
     };
   }, []);
 

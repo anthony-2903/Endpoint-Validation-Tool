@@ -8,14 +8,14 @@
   --color-line: #29374c;
 }
 :root { color-scheme: dark; }
-html { scroll-behavior: smooth; scroll-padding-top: 100px; }
-body { margin: 0; overflow-x: clip; background: #090f1c; color: #eef2f8; font-family: "Segoe UI", Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: 100px; }
+body { margin: 0; position: relative; isolation: isolate; overflow-x: clip; background: #090f1c; color: #eef2f8; font-family: "Segoe UI", Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
 h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
 ::selection { background: #304e7c; color: #fff; }
 a, button, summary { -webkit-tap-highlight-color: transparent; }
 a:focus-visible, button:focus-visible, input[type="checkbox"]:focus-visible, summary:focus-visible { outline: 2px solid #9ebcec; outline-offset: 5px; }
 .site-header { background: #090f1ced; }
-.hero { background: radial-gradient(ellipse at 76% 48%, #285aa066, transparent 52%), linear-gradient(115deg, #090f1c 25%, #122b50 100%); }
+.hero { background: radial-gradient(ellipse at 76% 48%, #285aa066, transparent 52%), linear-gradient(115deg, #090f1cdd 25%, #122b5088 100%); }
 .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 70%, #090f1c); }
 .hero-art { position: absolute; width: 1000px; height: 900px; top: -100px; right: -120px; color: #88ace0; opacity: .23; pointer-events: none; }
 .hero-copy { position: relative; z-index: 1; }
@@ -36,6 +36,23 @@ summary::-webkit-details-marker { display: none; }
 @media (max-width: 639px) { html { scroll-padding-top: 140px; } }
 @media (max-width: 640px) { .hero-art { width: 760px; right: -400px; opacity: .16; } }
 details[open] summary .plus { transform: rotate(45deg); }
+
+/* A shared decorative background: only transform moves the gradient layers. */
+.site-background { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.background-glow { position: absolute; width: min(100vw, 1100px); aspect-ratio: 1; }
+.background-glow-blue { top: -32%; right: -20%; background: radial-gradient(circle, #2b67b34d 0, #24579620 38%, transparent 68%); animation: background-blue-drift 22s ease-in-out infinite alternate; }
+.background-glow-cyan { bottom: -48%; left: -24%; background: radial-gradient(circle, #299caf24 0, #287aa316 35%, transparent 68%); animation: background-cyan-drift 28s ease-in-out -9s infinite alternate; }
+.background-grid { position: absolute; inset: 0; opacity: .16; overflow: hidden; mask-image: radial-gradient(ellipse at 74% 40%, #000, transparent 75%); }
+.background-grid::before { content: ""; position: absolute; inset: -56px; background-image: linear-gradient(#9ebcec55 1px, transparent 1px), linear-gradient(90deg, #9ebcec55 1px, transparent 1px); background-size: 56px 56px; animation: background-grid-drift 32s linear infinite; }
+.site-background[data-motion-active="false"] > span,
+.site-background[data-motion-active="false"] .background-grid::before { animation-play-state: paused; }
+@media (max-width: 640px) {
+  .background-glow { width: 140vw; }
+  .background-glow-blue { top: -12%; right: -60%; }
+  .background-glow-cyan { bottom: -16%; left: -75%; }
+  .background-grid { opacity: .11; }
+}
+
 /* A distinct entrance for each part of the page, only enabled after observation. */
 [data-reveal] { --reveal-from: translate3d(0, 24px, 0); --reveal-duration: 650ms; --reveal-delay: 0ms; }
 [data-reveal="slide-left"] { --reveal-from: translate3d(-28px, 0, 0); }
@@ -128,6 +145,9 @@ details[open] summary .plus { transform: rotate(45deg); }
 @keyframes download-light { 0%, 15% { transform: translateX(-35%); opacity: 0; } 45% { opacity: 1; } 75%, 100% { transform: translateX(35%); opacity: 0; } }
 @keyframes download-arrow { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(4px); } }
 @keyframes answer-enter { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes background-blue-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-8%, 10%, 0) scale(1.12); } }
+@keyframes background-cyan-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(13%, -9%, 0) scale(1.08); } }
+@keyframes background-grid-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(56px, 56px, 0); } }
 
 @media (hover: none) { .control-card:hover, .download-button:hover, .logo-tile:hover { translate: none; } }
 @media (prefers-reduced-motion: reduce) {

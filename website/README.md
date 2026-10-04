@@ -112,3 +112,16 @@ empaqueta. Sin Thumbprint informa que la descarga está sin firma; no publica el
 La corrección 1.6.1 conserva el inventario de Windows sin estándar como ADVERTENCIA y
 distingue la consulta local de Windows Update completada de un error de API.
 Consulta ../docs/CORRECCIONES-WINDOWS-1.6.1.md.
+
+## Animaciones por sección
+
+La portada combina entrada del título, movimiento orbital y una luz de escaneo en la
+vista de ejemplo. Los controles aparecen en cascada; la guía despliega sus pasos,
+los estados usan una entrada con escala, la descarga tiene un barrido de luz y las
+preguntas frecuentes animan su apertura. Los logos del pie tienen entrada escalonada.
+
+`components/PageMotion.tsx` observa la entrada en pantalla sin dependencias adicionales.
+Las entradas se reproducen una vez y los efectos ambientales se pausan fuera de pantalla.
+Se respeta `prefers-reduced-motion`, incluido cambiar esa preferencia durante la visita.
+El contenido y la descarga siguen accesibles sin JavaScript, sin IntersectionObserver
+y al navegar con teclado.

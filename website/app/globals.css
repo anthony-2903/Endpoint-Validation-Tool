@@ -9,7 +9,7 @@
 }
 :root { color-scheme: dark; }
 html { scroll-behavior: smooth; scroll-padding-top: 100px; }
-body { margin: 0; background: #090f1c; color: #eef2f8; font-family: "Segoe UI", Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; overflow-x: clip; background: #090f1c; color: #eef2f8; font-family: "Segoe UI", Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
 h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
 ::selection { background: #304e7c; color: #fff; }
 a, button, summary { -webkit-tap-highlight-color: transparent; }
@@ -36,4 +36,102 @@ summary::-webkit-details-marker { display: none; }
 @media (max-width: 639px) { html { scroll-padding-top: 140px; } }
 @media (max-width: 640px) { .hero-art { width: 760px; right: -400px; opacity: .16; } }
 details[open] summary .plus { transform: rotate(45deg); }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+/* A distinct entrance for each part of the page, only enabled after observation. */
+[data-reveal] { --reveal-from: translate3d(0, 24px, 0); --reveal-duration: 650ms; --reveal-delay: 0ms; }
+[data-reveal="slide-left"] { --reveal-from: translate3d(-28px, 0, 0); }
+[data-reveal="slide-right"] { --reveal-from: translate3d(28px, 0, 0); }
+[data-reveal="zoom"] { --reveal-from: scale(.96); --reveal-duration: 750ms; }
+[data-reveal="fade"] { --reveal-from: translate3d(0, 0, 0); }
+[data-reveal="wipe"] { --reveal-from: translate3d(-12px, 0, 0); --reveal-duration: 800ms; }
+[data-reveal-state="pending"] { opacity: 0; transform: var(--reveal-from); }
+[data-reveal="wipe"][data-reveal-state="pending"] { clip-path: inset(0 100% 0 0); }
+[data-reveal-state="visible"] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--reveal-duration) cubic-bezier(.22, 1, .36, 1) var(--reveal-delay), transform var(--reveal-duration) cubic-bezier(.22, 1, .36, 1) var(--reveal-delay), clip-path var(--reveal-duration) cubic-bezier(.22, 1, .36, 1) var(--reveal-delay);
+}
+[data-reveal="wipe"][data-reveal-state="visible"] { clip-path: inset(0); }
+
+/* Header and hero: sequential typography, a drifting orbit and a scanning light. */
+.site-header { animation: header-enter 650ms cubic-bezier(.22, 1, .36, 1) both; }
+.site-header nav a { position: relative; transition: color 200ms, background-color 200ms; }
+.site-header nav a::after { content: ""; position: absolute; height: 1px; background: currentColor; left: 12%; right: 12%; bottom: 4px; transform: scaleX(0); transform-origin: left; transition: transform 250ms ease; }
+.site-header nav a:hover::after, .site-header nav a:focus-visible::after { transform: scaleX(1); }
+.intro-fade { animation: soft-enter 800ms ease both; }
+.intro-rise { animation: content-enter 750ms cubic-bezier(.22, 1, .36, 1) both; }
+.hero-eyebrow { animation-delay: 80ms; }
+.intro-line { display: block; animation: title-enter 850ms cubic-bezier(.22, 1, .36, 1) both; }
+.intro-line:nth-child(1) { animation-delay: 120ms; }
+.intro-line:nth-child(2) { animation-delay: 220ms; }
+.intro-line:nth-child(3) { animation-delay: 320ms; }
+.hero-description { animation-delay: 360ms; }
+.hero-actions { animation-delay: 440ms; }
+.hero-version { animation-delay: 500ms; }
+.hero-art { transform-origin: 55% 49%; animation: orbit-drift 24s ease-in-out infinite alternate; }
+.status-dot { animation: status-pulse 3s ease-in-out infinite; }
+.scan-preview { overflow: hidden; animation: preview-enter 1100ms cubic-bezier(.22, 1, .36, 1) 180ms both; }
+.scan-preview::after { content: ""; pointer-events: none; position: absolute; z-index: 2; left: 3%; right: 3%; height: 1px; background: linear-gradient(90deg, transparent, #9ebcec99, transparent); box-shadow: 0 0 18px #9ebcec55; animation: scan-sweep 7s ease-in-out 1.4s infinite; }
+.preview-row { animation: row-enter 650ms cubic-bezier(.22, 1, .36, 1) both; }
+.hero[data-motion-active="false"] .hero-art,
+.hero[data-motion-active="false"] .status-dot,
+.hero[data-motion-active="false"] .scan-preview::after { animation-play-state: paused; }
+
+/* Cards: a staggered lift on scroll and an independent hover response. */
+.control-card { transition: translate 250ms ease, border-color 250ms, box-shadow 250ms; }
+.control-icon { transition: transform 300ms ease; }
+.control-card:hover { translate: 0 -5px; box-shadow: 0 14px 34px #0003; }
+.control-card:hover .control-icon { transform: rotate(-7deg) scale(1.08); }
+[data-reveal-state="visible"].control-card { transition: opacity var(--reveal-duration) cubic-bezier(.22, 1, .36, 1) var(--reveal-delay), transform var(--reveal-duration) cubic-bezier(.22, 1, .36, 1) var(--reveal-delay), translate 250ms ease, border-color 250ms, box-shadow 250ms; }
+
+/* Documentation: the four steps build a vertical path as they enter. */
+.process-step { position: relative; }
+.process-step:not(:last-child)::before { content: ""; position: absolute; left: 17px; top: 43px; bottom: -24px; width: 1px; background: linear-gradient(#799ac966, #29374c); transform-origin: top; }
+.process-step[data-reveal-state="pending"]::before { transform: scaleY(0); }
+.process-step[data-reveal-state="visible"]::before { transform: scaleY(1); transition: transform 900ms ease var(--reveal-delay); }
+.step-number { position: relative; }
+.step-number::after { content: ""; position: absolute; inset: -5px; border: 1px solid #799ac9; border-radius: 50%; opacity: 0; pointer-events: none; }
+.process-step[data-reveal-state="visible"] .step-number::after { animation: step-ring 1000ms ease var(--reveal-delay) both; }
+
+/* Download: a slow light sweep behind the content and a responsive package tile. */
+.download-panel { position: relative; isolation: isolate; overflow: hidden; }
+.download-panel > * { position: relative; z-index: 1; }
+.download-panel::before { content: ""; pointer-events: none; position: absolute; z-index: 0; inset: -50%; background: linear-gradient(115deg, transparent 40%, #9ebcec0d 48%, #9ebcec18 50%, transparent 60%); animation: download-light 11s ease-in-out infinite; }
+.download-panel[data-motion-active="false"]::before { animation-play-state: paused; }
+.download-package { transition: border-color 250ms, box-shadow 250ms; }
+.download-package:hover, .download-package:focus-within { border-color: #9ebcec; box-shadow: 0 0 30px #9ebcec12; }
+.download-button { transition: translate 220ms ease, background-color 220ms, border-color 220ms, box-shadow 220ms; }
+.download-button:hover { translate: 0 -2px; box-shadow: 0 8px 24px #9ebcec1f; }
+.download-button:hover > svg { animation: download-arrow 700ms ease both; }
+
+/* FAQ and partner logos have their own open and hover transitions. */
+.faq-item { transition: border-color 250ms; }
+.faq-item:hover, .faq-item:focus-within { border-color: #799ac9; }
+.faq-item[open] .faq-answer { animation: answer-enter 300ms ease both; }
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  .faq-item::details-content { interpolate-size: allow-keywords; block-size: 0; overflow: clip; transition: block-size 350ms ease, content-visibility 350ms allow-discrete; }
+  .faq-item[open]::details-content { block-size: auto; }
+}
+.logo-tile { transition: translate 300ms ease, box-shadow 300ms; }
+.logo-tile:hover { translate: 0 -4px; box-shadow: 0 12px 28px #0004; }
+[data-reveal-state="visible"].logo-tile { transition: opacity var(--reveal-duration) ease var(--reveal-delay), transform var(--reveal-duration) cubic-bezier(.22, 1, .36, 1) var(--reveal-delay), translate 300ms ease, box-shadow 300ms; }
+
+@keyframes header-enter { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+@keyframes soft-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes content-enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes title-enter { from { opacity: 0; transform: translateY(24px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0); } }
+@keyframes preview-enter { from { opacity: 0; transform: perspective(1000px) rotateY(-8deg) translate3d(30px, 16px, 0); } to { opacity: 1; transform: none; } }
+@keyframes row-enter { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+@keyframes orbit-drift { from { transform: rotate(-3deg) scale(1); } to { transform: rotate(6deg) scale(1.035); } }
+@keyframes status-pulse { 0%, 100% { box-shadow: 0 0 0 0 #93c5fd00; } 50% { box-shadow: 0 0 0 5px #93c5fd22; } }
+@keyframes scan-sweep { 0%, 15% { top: 20%; opacity: 0; } 25% { opacity: .8; } 70% { top: 88%; opacity: 0; } 100% { top: 88%; opacity: 0; } }
+@keyframes step-ring { from { opacity: .65; transform: scale(.85); } to { opacity: 0; transform: scale(1.45); } }
+@keyframes download-light { 0%, 15% { transform: translateX(-35%); opacity: 0; } 45% { opacity: 1; } 75%, 100% { transform: translateX(35%); opacity: 0; } }
+@keyframes download-arrow { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(4px); } }
+@keyframes answer-enter { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+@media (hover: none) { .control-card:hover, .download-button:hover, .logo-tile:hover { translate: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  [data-reveal-state] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+}

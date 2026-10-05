@@ -1,4 +1,4 @@
-# Arquitectura del repositorio — 1.6.5
+# Arquitectura del repositorio — 1.6.6
 
 ## Escritorio
 
@@ -33,6 +33,11 @@ El pin integrado no certifica aprobación de TI: se necesita firma y distribuci�
 La regla `Baseline.json -text` en `.gitattributes` conserva sus bytes exactos al subirlos
 y descargarlos con Git; evita que la conversión CRLF/LF rompa el pin o el empaquetado web.
 
+La aprobación de TI es opcional. `RequireCorporateStandard=false` permite completar
+inventarios sin listas/límites corporativos; las restricciones configuradas sí se aplican.
+`WindowsUpdate.RequireFreshCatalog` controla si se exige una consulta de catálogo vigente.
+OK/APTO reflejan estas reglas y el detalle registra los límites no evaluados por configuración.
+
 Cada escaneo o revalidación usa una carpeta nueva en
 `%LOCALAPPDATA%\EndpointReadinessScanner\Evidence\AAAA\MM\SERIAL_FECHA_ID`.
 Logs vive bajo la misma raíz de datos. Se restringen permisos al ejecutor y SYSTEM,
@@ -57,7 +62,7 @@ logs ni claves privadas. Firma primero y empaqueta después para conservar los b
 
 DownloadConfigurator.tsx, lib/software-package.ts y scripts/source-package.mjs se
 conservan para desarrollo y pruebas. El configurador no está publicado en la página y
-un baseline personalizado sería rechazado por el ejecutable 1.6.5 sin recompilación.
+un baseline personalizado sería rechazado por el ejecutable 1.6.6 sin recompilación.
 
 Los logos fuente están en Assets. wrangler.jsonc publica website/out desde la raíz;
 website/wrangler.jsonc ofrece el flujo alternativo desde website.

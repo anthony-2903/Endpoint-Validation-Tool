@@ -7,19 +7,19 @@ using System.Text;
 
 namespace EndpointReadinessScanner {
   internal static class SecurityPolicy {
-    internal const string Version = "1.6.5";
+    internal const string Version = "1.6.6";
     internal static string Hash(byte[] value) {
       using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(value)).Replace("-", "").ToLowerInvariant();
     }
     internal static string ApprovedBaselineHash() {
       using (var stream = typeof(SecurityPolicy).Assembly.GetManifestResourceStream("EndpointReadinessScanner.ApprovedBaseline.json")) {
-        if (stream == null) throw new InvalidOperationException("La compilación no contiene un baseline aprobado.");
+        if (stream == null) throw new InvalidOperationException("La compilación no contiene su baseline integrado.");
         using (var data = new MemoryStream()) { stream.CopyTo(data); return Hash(data.ToArray()); }
       }
     }
     internal static void VerifyBaseline(byte[] bytes, string approvedHash) {
       if (!string.Equals(Hash(bytes), approvedHash, StringComparison.Ordinal))
-        throw new InvalidOperationException("Baseline.json no coincide con la configuración de esta versión. Solicite una versión aprobada a TI; no se realizará el escaneo.");
+        throw new InvalidOperationException("Baseline.json no coincide con la configuración de esta versión. Utilice los archivos de la misma versión; cambiar requisitos requiere recompilar. No se realizará el escaneo.");
     }
     internal static void Validate(Baseline value) {
       if (value == null || string.IsNullOrWhiteSpace(value.BaselineVersion)) throw new InvalidOperationException("Falta la versión del baseline.");
@@ -29,6 +29,8 @@ namespace EndpointReadinessScanner {
         throw new InvalidOperationException("Fuente de Windows Update inválida.");
       if (value.ScanTimeoutSeconds < 5 || value.ScanTimeoutSeconds > 300) throw new InvalidOperationException("ScanTimeoutSeconds debe estar entre 5 y 300.");
       ValidateRules(value.SecurityAgents, "agentes"); ValidateRules(value.RequiredSoftware, "software");
+      if (value.LocalAdministrators != null && value.LocalAdministrators.AllowedMembers != null && value.LocalAdministrators.AllowedMembers.Any(string.IsNullOrWhiteSpace))
+        throw new InvalidOperationException("AllowedMembers contiene un miembro vacío.");
     }
     static void ValidateRules(List<Rule> rules, string group) {
       if (rules == null || rules.Count == 0 || rules.Any(r => r == null || string.IsNullOrWhiteSpace(r.Name)))
@@ -45,10 +47,23 @@ namespace EndpointReadinessScanner {
           throw new InvalidOperationException("Método de detección no soportado: " + rule.Name);
       }
     }
-    internal static string WindowsConfigurationError(WindowsRule rule) {
+    internal static ProtectionCheck EvaluateAdmins(IList<string> allowed, IList<string> members, bool requireCorporateStandard = false) {
+      if (members == null) return new ProtectionCheck("NO EVALUADO", "No se pudo consultar el grupo de administradores.");
+      if (allowed == null || allowed.Count == 0)
+        return requireCorporateStandard ? new ProtectionCheck("ADVERTENCIA", "El modo estricto exige definir AllowedMembers.") : new ProtectionCheck("OK", "Inventario consultado; no se configuró una lista de comparación de administradores.");
+      var unexpected = members.Where(member => !allowed.Contains(member, StringComparer.OrdinalIgnoreCase)).ToList();
+      return new ProtectionCheck(unexpected.Any() ? "FALLA" : "OK", unexpected.Any() ? "Miembros fuera de la lista configurada: " + string.Join(", ", unexpected) : "Los miembros cumplen la lista configurada.");
+    }
+    internal static string WindowsConfigurationError(WindowsRule rule, bool requireCorporateStandard = false) {
       int build;
-      if (rule == null || string.IsNullOrWhiteSpace(rule.Edition) || !int.TryParse(rule.MinimumBuild, out build) || build <= 0 || rule.MinimumUBR < 0)
-        return "TI debe definir Edition, MinimumBuild y MinimumUBR antes de aprobar Windows.";
+      if (rule == null) return "Falta la sección Windows del baseline.";
+      if (rule.MinimumUBR < 0) return "MinimumUBR debe ser mayor o igual a cero.";
+      if (!string.IsNullOrWhiteSpace(rule.MinimumBuild) && (!int.TryParse(rule.MinimumBuild, out build) || build <= 0))
+        return "MinimumBuild debe ser un número positivo o quedar vacío.";
+      if (requireCorporateStandard && (string.IsNullOrWhiteSpace(rule.Edition) || string.IsNullOrWhiteSpace(rule.MinimumBuild)))
+        return "El modo estricto exige definir Edition y MinimumBuild.";
+      if (rule.MinimumUBR > 0 && string.IsNullOrWhiteSpace(rule.MinimumBuild))
+        return "Un MinimumUBR mayor que cero requiere MinimumBuild para identificar el build al que corresponde.";
       if (rule.ApprovedKB != null && rule.ApprovedKB.Any(k => string.IsNullOrWhiteSpace(k) || !System.Text.RegularExpressions.Regex.IsMatch(k, @"^KB\d+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)))
         return "ApprovedKB contiene un identificador inválido.";
       return null;
@@ -59,20 +74,27 @@ namespace EndpointReadinessScanner {
       if (fixes.Length == 0) fixes = "Ninguna KB devuelta por QFE";
       return identity + "\r\nKB inventariadas (QFE; cobertura limitada): " + fixes;
     }
-    internal static ProtectionCheck EvaluateWindows(WindowsRule rule, Device device, IEnumerable<string> hotfixes) {
+    internal static ProtectionCheck EvaluateWindows(WindowsRule rule, Device device, IEnumerable<string> hotfixes, bool requireCorporateStandard = false) {
       int currentBuild;
       if (device == null || string.IsNullOrWhiteSpace(device.Windows) || !int.TryParse(device.Build, out currentBuild) || currentBuild <= 0 || device.UBR < 0 || hotfixes == null)
         return new ProtectionCheck("NO EVALUADO", "No se pudo obtener el inventario completo de Windows / KB.");
-      string configurationError = WindowsConfigurationError(rule);
-      if (configurationError != null) return new ProtectionCheck("ADVERTENCIA", "Inventario consultado; aprobación pendiente. " + configurationError);
+      string configurationError = WindowsConfigurationError(rule, requireCorporateStandard);
+      if (configurationError != null) return new ProtectionCheck("ADVERTENCIA", "Inventario consultado; revise la configuración. " + configurationError);
       var problems = new List<string>();
-      int minimumBuild = int.Parse(rule.MinimumBuild);
-      if (device.Windows.IndexOf(rule.Edition, StringComparison.OrdinalIgnoreCase) < 0) problems.Add("Edición requerida: " + rule.Edition);
-      if (currentBuild < minimumBuild) problems.Add("Build mínimo: " + minimumBuild);
-      if (currentBuild == minimumBuild && device.UBR < rule.MinimumUBR) problems.Add("UBR mínimo: " + rule.MinimumUBR);
+      if (!System.Text.RegularExpressions.Regex.IsMatch(device.Windows, @"^Windows (10|11)(\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        problems.Add("Se requiere Windows 10 o Windows 11.");
+      if (!string.IsNullOrWhiteSpace(rule.Edition) && device.Windows.IndexOf(rule.Edition.Trim(), StringComparison.OrdinalIgnoreCase) < 0) problems.Add("Edición requerida: " + rule.Edition);
+      if (!string.IsNullOrWhiteSpace(rule.MinimumBuild)) {
+        int minimumBuild = int.Parse(rule.MinimumBuild);
+        if (currentBuild < minimumBuild) problems.Add("Build mínimo: " + minimumBuild);
+        if (currentBuild == minimumBuild && device.UBR < rule.MinimumUBR) problems.Add("UBR mínimo: " + rule.MinimumUBR);
+      }
       foreach (string required in rule.ApprovedKB ?? new List<string>())
         if (!hotfixes.Contains(required, StringComparer.OrdinalIgnoreCase)) problems.Add("KB faltante: " + required);
-      return new ProtectionCheck(problems.Any() ? "FALLA" : "OK", string.Join("\r\n", problems));
+      string scope = "Criterios: Windows 10/11; edición: " + (string.IsNullOrWhiteSpace(rule.Edition) ? "sin restricción" : rule.Edition) +
+        "; build mínimo: " + (string.IsNullOrWhiteSpace(rule.MinimumBuild) ? "sin mínimo" : rule.MinimumBuild + "; UBR mínimo en ese build: " + rule.MinimumUBR) +
+        "; KB requeridas: " + (rule.ApprovedKB == null || rule.ApprovedKB.Count == 0 ? "ninguna configurada" : string.Join(", ", rule.ApprovedKB));
+      return new ProtectionCheck(problems.Any() ? "FALLA" : "OK", problems.Any() ? string.Join("\r\n", problems) : scope);
     }
     internal static int UpdateServer(string source) {
       if (source == null || source == "Default") return 0;
@@ -86,8 +108,8 @@ namespace EndpointReadinessScanner {
       if (rule.RequireNoPendingUpdates && count > 0) problems.Add(count + " actualización(es) pendiente(s).");
       if (rule.RequireNoReboot && reboot) problems.Add("Hay un reinicio pendiente para completar actualizaciones.");
       if (problems.Count > 0) return new ProtectionCheck("ADVERTENCIA", string.Join("\r\n", problems));
-      if (!rule.Online && rule.RequireNoPendingUpdates) return new ProtectionCheck("ADVERTENCIA", "Consulta local completada sin pendientes conocidos; falta verificar la vigencia del catálogo con la fuente autorizada por TI.");
-      return new ProtectionCheck("OK", "Sin incumplimientos de Windows Update según el baseline.");
+      if (!rule.Online && rule.RequireFreshCatalog) return new ProtectionCheck("ADVERTENCIA", "Consulta local completada; se exige comprobar la vigencia del catálogo mediante una consulta en línea.");
+      return new ProtectionCheck("OK", rule.Online ? "Consulta en línea completada; cumple las reglas de pendientes y reinicio configuradas." : "Consulta local completada; cumple las reglas de pendientes y reinicio configuradas. La vigencia del catálogo no se comprobó ni se exige en esta configuración.");
     }
     internal static ProtectionCheck EvaluateBitLocker(BitLockerRule rule, int protection, int conversion, int percentage) {
       if (percentage < 0 || percentage > 100 || conversion < 0 || conversion > 5 || protection < 0 || protection > 2 || protection == 2)
@@ -95,11 +117,11 @@ namespace EndpointReadinessScanner {
       bool ready = percentage >= rule.MinimumEncryptionPercentage && (!rule.RequireProtection || protection == 1) && conversion != 3 && conversion != 5;
       return new ProtectionCheck(ready ? "OK" : "FALLA", "Protección: " + (protection == 1 ? "activa" : "inactiva") + "; cifrado: " + percentage + "%; estado de conversión: " + conversion);
     }
-    internal static ProtectionCheck EvaluateAgent(Rule rule, SoftwareInfo app, string serviceState) {
+    internal static ProtectionCheck EvaluateAgent(Rule rule, SoftwareInfo app, string serviceState, bool requireCorporateStandard = false) {
       if (app == null) return new ProtectionCheck(rule.Required ? "FALLA" : "OK", "No instalado" + (rule.Required ? "" : " (opcional)"));
       if (!string.IsNullOrWhiteSpace(rule.ServiceName) && serviceState != "Running")
         return new ProtectionCheck(rule.Required ? (serviceState == "Unknown" ? "NO EVALUADO" : "FALLA") : "OK", "Servicio " + rule.ServiceName + ": " + serviceState);
-      if (rule.Required && string.IsNullOrWhiteSpace(rule.MinimumVersion)) return new ProtectionCheck("NO EVALUADO", "TI debe definir una versión mínima para este agente.");
+      if (requireCorporateStandard && rule.Required && string.IsNullOrWhiteSpace(rule.MinimumVersion)) return new ProtectionCheck("NO EVALUADO", "El modo estricto exige definir una versión mínima para este agente.");
       Version current, minimum;
       if (!string.IsNullOrWhiteSpace(rule.MinimumVersion)) {
         if (!System.Version.TryParse(app.DisplayVersion, out current)) return new ProtectionCheck(rule.Required ? "NO EVALUADO" : "OK", "No se pudo comprobar la versión instalada.");

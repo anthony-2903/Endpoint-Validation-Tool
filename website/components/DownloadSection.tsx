@@ -8,7 +8,7 @@ export default function DownloadSection({ release }: { release: Release }) {
     <div className="mt-5 grid gap-8 lg:grid-cols-[1.35fr_1fr] lg:items-center">
       <div>
         <h2 className="text-3xl tracking-tight sm:text-4xl">Descarga APPTA para Windows.</h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">Obtén el ejecutable, el baseline y la guía en un solo ZIP. Versión para piloto: requiere configurar los requisitos corporativos y la aprobación de TI.</p>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">Obtén el ejecutable, el baseline y la guía en un solo ZIP. Incluye 11 aplicaciones base; la aprobación de TI y las comparaciones corporativas son opcionales.</p>
         <p className="mt-5 flex items-center gap-2 text-sm text-navy"><PackageCheck size={18} className="shrink-0"/> Extrae todos los archivos en una carpeta y ejecuta EndpointReadinessScanner.exe.</p>
       </div>
       <div className="download-package rounded-sm border border-navy/30 bg-panel/70 p-4 sm:p-5">

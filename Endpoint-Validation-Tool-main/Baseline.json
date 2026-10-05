@@ -1,5 +1,5 @@
 {
-  "BaselineVersion": "1.6.5",
+  "BaselineVersion": "1.6.6",
   "LocalAdministrators": {
     "AllowedMembers": []
   },
@@ -128,15 +128,6 @@
       ]
     },
     {
-      "Name": "Adobe AIR",
-      "MinimumVersion": "",
-      "Required": true,
-      "DetectionKind": "Registry",
-      "DisplayNamePatterns": [
-        "Adobe AIR"
-      ]
-    },
-    {
       "Name": "Microsoft 365 / Office",
       "MinimumVersion": "",
       "Required": true,
@@ -149,16 +140,6 @@
         "Office 2019",
         "Office 2021",
         "Office 2024"
-      ]
-    },
-    {
-      "Name": "SketchUp Viewer",
-      "MinimumVersion": "",
-      "Required": true,
-      "DetectionKind": "Registry",
-      "DisplayNamePatterns": [
-        "SketchUp Viewer",
-        "Trimble SketchUp Viewer"
       ]
     },
     {
@@ -220,17 +201,6 @@
       ]
     },
     {
-      "Name": "Webex",
-      "MinimumVersion": "",
-      "Required": true,
-      "DetectionKind": "Registry",
-      "DisplayNamePatterns": [
-        "Cisco Webex",
-        "Webex Meetings",
-        "Webex"
-      ]
-    },
-    {
       "Name": "Power BI",
       "MinimumVersion": "",
       "Required": true,
@@ -271,7 +241,8 @@
     "RequireNoPendingUpdates": true,
     "RequireNoReboot": true,
     "UpdateSource": "Default",
-    "Online": false
+    "Online": false,
+    "RequireFreshCatalog": false
   },
   "CorporateWifi": {
     "Required": true,
@@ -280,5 +251,6 @@
     "RequireOneX": false,
     "ProfileName": ""
   },
-  "ScanTimeoutSeconds": 60
+  "ScanTimeoutSeconds": 60,
+  "RequireCorporateStandard": false
 }

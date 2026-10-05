@@ -65,7 +65,9 @@ static class NativeChecksTests {
       baseline.CorporateWifi.Ssid = new string('x', 33);
       Assert(((ScanResult)method.Invoke(form, null)).Status == "ADVERTENCIA", "SSID exceeding 32 bytes rejected");
       var config = new JavaScriptSerializer().Deserialize<Baseline>(File.ReadAllText("Baseline.json"));
-      Assert(config.RequiredSoftware.Count == 14 && !config.RequiredSoftware.Any(r => r.Name == "Zoom"), "Zoom removed; remaining software retained");
+      Assert(config.RequiredSoftware.Count == 11 && !config.RequiredSoftware.Any(r => new[] { "Zoom", "SketchUp Viewer", "Adobe AIR", "Webex" }.Contains(r.Name)), "Release has eleven base applications and excludes the removed requirements");
+      Assert(config.RequiredSoftware.All(r => r.Required), "All remaining base applications are required");
+      Assert(!config.RequireCorporateStandard && !config.WindowsUpdate.RequireFreshCatalog, "Release defaults to optional corporate standard and local update validation");
       total += ScanVoiceTests.Run();
       total += SecurityTests.Run();
       total += WorkflowTests.Run();

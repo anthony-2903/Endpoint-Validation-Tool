@@ -66,7 +66,7 @@ incluido en Git para que la compilación de Cloudflare pueda empaquetarlo.
 
 Se conserva `components/DownloadConfigurator.tsx`, su lógica en
 `lib/software-package.ts` y sus pruebas para poder recuperar la personalización.
-La página actual no importa ni muestra ese componente. Un ZIP personalizado no es compatible con el baseline integrado de la versión 1.6.0: el escáner lo rechazará. Para cambiar requisitos hay que aprobarlos y recompilar. El siguiente apartado
+La página actual no importa ni muestra ese componente. Un ZIP personalizado no es compatible con el baseline integrado: el escáner lo rechazará. Para cambiar requisitos hay que definirlos y recompilar. El siguiente apartado
 describe el funcionamiento conservado, actualmente fuera de la interfaz.
 
 La sección de descarga incluye un checklist de software adicional y un formulario para agregar aplicaciones con nombre, versión mínima opcional y obligatoriedad. El software predeterminado proviene de `Baseline.json`, se muestra bloqueado y se conserva íntegro. Las sugerencias adicionales están en `components/DownloadConfigurator.tsx`.
@@ -95,10 +95,13 @@ Validación local: `npm run build` y `npm run typecheck`. Para previsualizar el 
 
 Documentación: https://nextjs.org/docs/app/guides/static-exports y https://developers.cloudflare.com/pages/framework-guides/nextjs/deploy-a-static-nextjs-site/
 
-## Seguridad de la versión 1.6.0
+## Evaluación de la versión 1.6.6
 
-La plantilla incluida todavía requiere los valores de Windows y versiones de agentes
-aprobados por TI. El binario integra y verifica su baseline: modificarlo requiere
+La aprobación de TI es opcional. El paquete incluye 11 aplicaciones base obligatorias;
+se retiraron SketchUp Viewer, Adobe AIR y Webex. `RequireCorporateStandard=false` permite
+inventario de administradores/Windows y agentes sin un mínimo de versión configurado.
+Los requisitos definidos y los errores de consulta siguen aplicándose.
+El binario integra y verifica su baseline: modificarlo requiere
 compilar una nueva versión. Firma el EXE antes de ejecutar npm run build para
 que el ZIP incluya los bytes firmados. No recompiles después de firmar.
 La evidencia se conserva en LOCALAPPDATA, con manifiestos de integridad.
@@ -109,9 +112,10 @@ Endpoint-Validation-Tool-main/Tools/prepare_release.ps1 -Thumbprint THUMBPRINT.
 Comprueba el certificado antes de compilar, ejecuta las pruebas aisladas, firma y
 empaqueta. Sin Thumbprint informa que la descarga está sin firma; no publica el sitio.
 
-La corrección 1.6.1 conserva el inventario de Windows sin estándar como ADVERTENCIA y
-distingue la consulta local de Windows Update completada de un error de API.
-Consulta ../docs/CORRECCIONES-WINDOWS-1.6.1.md.
+`WindowsUpdate.RequireFreshCatalog=false` permite OK en una consulta local completada
+sin incumplimientos de pendientes/reinicio. El detalle indica que no se comprobó la vigencia
+del catálogo; si se exige, una consulta solo local queda pendiente.
+Consulta ../docs/REQUISITOS-OPCIONALES-1.6.6.md. Las revisiones 1.6.0 y 1.6.1 son históricas.
 
 ## Animaciones por sección
 

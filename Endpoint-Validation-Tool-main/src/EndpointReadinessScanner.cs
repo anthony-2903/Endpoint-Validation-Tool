@@ -1,4 +1,4 @@
-// Endpoint Readiness Scanner v1.6.5. Native .NET Framework Windows Forms application.
+// Endpoint Readiness Scanner v1.6.6. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -40,7 +40,7 @@ namespace EndpointReadinessScanner {
   public class WindowsRule { public string Edition { get; set; } public string MinimumBuild { get; set; } public int MinimumUBR { get; set; } public List<string> ApprovedKB { get; set; } }
 
   /// <summary>Determina si el equipo debe estar al día y sin reinicio pendiente.</summary>
-  public class WindowsUpdateRule { public bool Required { get; set; } public bool RequireNoPendingUpdates { get; set; } public bool RequireNoReboot { get; set; } public string UpdateSource { get; set; } public bool Online { get; set; } }
+  public class WindowsUpdateRule { public bool Required { get; set; } public bool RequireNoPendingUpdates { get; set; } public bool RequireNoReboot { get; set; } public string UpdateSource { get; set; } public bool Online { get; set; } public bool RequireFreshCatalog { get; set; } }
 
   /// <summary>Define la red Wi-Fi corporativa requerida.</summary>
   public class CorporateWifiRule { public bool Required { get; set; } public string Ssid { get; set; } public bool RequireSecurity { get; set; } public bool RequireOneX { get; set; } public string ProfileName { get; set; } }
@@ -48,6 +48,7 @@ namespace EndpointReadinessScanner {
   /// <summary>Archivo Baseline.json deserializado para el escaneo.</summary>
   public class Baseline {
     public string BaselineVersion { get; set; }
+    public bool RequireCorporateStandard { get; set; }
     public int ScanTimeoutSeconds { get; set; }
     public AdminRule LocalAdministrators { get; set; }
     public BitLockerRule BitLocker { get; set; }
@@ -1016,9 +1017,11 @@ namespace EndpointReadinessScanner {
         var nonLocalAdmins = members.Where(m => !m.StartsWith(Environment.MachineName + "\\", StringComparison.OrdinalIgnoreCase)).ToList();
         if (nonLocalAdmins.Any()) { detected.Add(""); detected.Add("MIEMBROS DE DOMINIO CON PRIVILEGIOS ADMINISTRATIVOS:"); foreach (string member in nonLocalAdmins) detected.Add("- " + member); }
         string details = string.Join("\r\n", detected);
-        if (allowed == null || allowed.Count == 0) return Result("Administradores locales", "ADVERTENCIA", "Miembros autorizados definidos en Baseline.json", details, "No se puede comparar sin una lista autorizada.", "Configure LocalAdministrators.AllowedMembers.");
-        var bad = members.Where(m => !allowed.Contains(m, StringComparer.OrdinalIgnoreCase)).ToList();
-        return bad.Count > 0 ? Result("Administradores locales", "FALLA", "Solo: " + string.Join(", ", allowed), details, "Miembros no autorizados: " + string.Join(", ", bad), "Retire los miembros no autorizados y revalide.") : Result("Administradores locales", "OK", "Solo: " + string.Join(", ", allowed), details, "", "");
+        var check = SecurityPolicy.EvaluateAdmins(allowed, members, baseline.RequireCorporateStandard);
+        string expected = allowed != null && allowed.Count > 0 ? "Solo: " + string.Join(", ", allowed) : "Inventariar administradores; comparación opcional salvo configuración estricta";
+        return Result("Administradores locales", check.Status, expected, details + "\r\n\r\n" + check.Details,
+          check.Status == "OK" ? "" : check.Details,
+          check.Status == "OK" ? "" : check.Status == "ADVERTENCIA" ? "Defina AllowedMembers para el modo estricto y genere una nueva versión." : "Revise los miembros indicados y revalide.");
       } catch (Exception e) { return Result("Administradores locales", "NO EVALUADO", "Consultar grupo SID S-1-5-32-544", "", e.Message, "Ejecute como administrador y revalide."); }
     }
 
@@ -1061,7 +1064,7 @@ namespace EndpointReadinessScanner {
         else if (rule.DetectionKind == "Firewall") check = GetActiveFirewallInfo();
         else {
           string state = string.IsNullOrWhiteSpace(rule.ServiceName) ? "NotRequired" : ReadServiceState(rule.ServiceName);
-          check = SecurityPolicy.EvaluateAgent(rule, FindMatchingSoftware(apps, rule), state);
+          check = SecurityPolicy.EvaluateAgent(rule, FindMatchingSoftware(apps, rule), state, baseline.RequireCorporateStandard);
         }
         details.Add(rule.Name + ": " + check.Details + (rule.Required ? "" : " (opcional)"));
         if (rule.Required && check.Status == "FALLA") failures.Add(rule.Name);
@@ -1179,7 +1182,7 @@ namespace EndpointReadinessScanner {
 
     ScanResult CheckWindows() {
       try {
-        // Always collect the available inventory, even when TI has not defined the acceptance standard.
+        // Always collect the inventory; corporate thresholds are optional unless explicitly required.
         var kb = new List<string>();
         using (var search = new ManagementObjectSearcher("SELECT HotFixID FROM Win32_QuickFixEngineering")) {
           search.Options.Timeout = TimeSpan.FromSeconds(baseline.ScanTimeoutSeconds);
@@ -1187,10 +1190,10 @@ namespace EndpointReadinessScanner {
             using (item) { string id = Convert.ToString(item["HotFixID"]); if (!string.IsNullOrWhiteSpace(id)) kb.Add(id); }
           }
         }
-        var check = SecurityPolicy.EvaluateWindows(baseline.Windows, device, kb);
-        return Result("Windows / KB", check.Status, "Edición, build, UBR y KB del estándar aprobado por TI (inventario QFE limitado)",
-          SecurityPolicy.WindowsInventory(device, kb), check.Status == "OK" ? "" : check.Details,
-          check.Status == "ADVERTENCIA" ? "TI debe completar el estándar y generar una nueva versión aprobada." : check.Status == "OK" ? "" : "Revise el inventario y las actualizaciones aprobadas; vuelva a validar.");
+        var check = SecurityPolicy.EvaluateWindows(baseline.Windows, device, kb, baseline.RequireCorporateStandard);
+        return Result("Windows / KB", check.Status, "Windows 10/11 y límites configurados de edición, build, UBR y KB (inventario QFE limitado)",
+          SecurityPolicy.WindowsInventory(device, kb) + "\r\n\r\n" + check.Details, check.Status == "OK" ? "" : check.Details,
+          check.Status == "ADVERTENCIA" ? "Revise las reglas de Windows del baseline y genere una nueva versión." : check.Status == "OK" ? "" : "Revise el inventario y los requisitos configurados; vuelva a validar.");
       } catch (Exception e) {
         return Result("Windows / KB", "NO EVALUADO", "Consultar Windows y KB", SecurityPolicy.WindowsInventory(device, null),
           e.Message, "Revise permisos y revalide.");
@@ -1222,8 +1225,9 @@ namespace EndpointReadinessScanner {
         var detected = new List<string> { "Pendientes" + (rule.Online ? "" : " en caché") + ": " + updateCount + "; reinicio pendiente: " + (rebootRequired ? "Sí" : "No"), "Fuente: " + (rule.UpdateSource ?? "Default") + "; búsqueda en línea: " + rule.Online + (rule.Online ? "" : "; la consulta local no acredita vigencia del catálogo") };
         if (titles.Any()) { detected.Add(""); detected.Add("ACTUALIZACIONES DEL SISTEMA PENDIENTES (REQUIERE ATENCIÓN):"); detected.AddRange(titles); if (updateCount > titles.Count) detected.Add("- y " + (updateCount - titles.Count) + " más"); }
         var check = SecurityPolicy.EvaluateUpdates(rule, resultCode, updateCount, rebootRequired);
+        detected.Add(check.Details);
         return Result("Windows Update", check.Status, "Sin incumplimientos de Windows Update según el baseline.", string.Join("\r\n", detected),
-          check.Status == "OK" ? "" : check.Details, check.Status == "OK" ? "" : "Revise las actualizaciones y la fuente autorizada con TI; vuelva a validar.");
+          check.Status == "OK" ? "" : check.Details, check.Status == "OK" ? "" : "Revise las actualizaciones y la fuente configurada; vuelva a validar.");
       } catch (Exception e) { return Result("Windows Update", "NO EVALUADO", "Consultar actualizaciones pendientes de Windows", "", RootExceptionMessage(e), "Compruebe el servicio Windows Update, la conectividad y vuelva a validar."); }
     }
 

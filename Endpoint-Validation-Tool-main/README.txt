@@ -1,9 +1,10 @@
-ENDPOINT READINESS SCANNER v1.6.5
+ENDPOINT READINESS SCANNER v1.6.6
 
-ESTADO: VERSIÓN PARA PILOTO, PENDIENTE DE CONFIGURACIÓN Y FIRMA POR TI
-La plantilla conserva vacíos los valores corporativos que todavía no han sido aprobados.
-Windows sin Edition/MinimumBuild y agentes requeridos sin MinimumVersion no pueden aprobarse.
-La firma digital, el laboratorio con las políticas reales y la homologación siguen pendientes.
+ESTADO: VALIDACIÓN SEGÚN LAS REGLAS CONFIGURADAS
+La aprobación de TI es opcional y no es un requisito para obtener OK o APTO.
+RequireCorporateStandard=false permite inventariar administradores y Windows sin límites
+corporativos y comprobar agentes instalados y activos sin exigir una versión mínima.
+OK y APTO describen el cumplimiento de las reglas configuradas, no una homologación de TI.
 
 EJECUCIÓN
 Extraiga EndpointReadinessScanner.exe, Baseline.json y README.txt juntos.
@@ -11,27 +12,33 @@ Windows 10/11 con .NET Framework 4.x; se solicita elevación UAC para las consul
 No se desactiva el antivirus, no se instalan certificados ni se cambian políticas de seguridad.
 No existe garantía de cero alertas del EDR. Coordine el piloto con Seguridad.
 
-CONFIGURACIÓN APROBADA
+CONFIGURACIÓN DE LA VERSIÓN
 El ejecutable incluye una copia del baseline de su compilación y verifica su SHA-256 antes
  del primer escaneo y la revalidación. Una modificación externa impide escanear.
-TI debe completar y aprobar el baseline antes de generar una nueva versión y firmarla.
+Para cambiar el baseline se genera una nueva compilación. La aprobación de TI es opcional.
 Este control no sustituye la firma del EXE ni una ruta de distribución protegida.
-SecurityAgents aplica instalación, servicio Running y versión mínima cuando son requeridos.
+SecurityAgents aplica instalación y servicio Running a los agentes requeridos.
+MinimumVersion solo se compara cuando está configurado. Con RequireCorporateStandard=true
+se exige una lista de administradores, Edition/MinimumBuild y mínimos de agentes requeridos.
 DisplayNamePatterns son prefijos literales aprobados del inventario de registro; no expresiones
 regulares ni comandos. No se afirma cobertura de todas las aplicaciones MSIX o portables.
 BitLocker consulta protección y porcentaje de cifrado mediante WMI, sin manage-bde ni claves.
 Las propiedades Required y RequireProtection de BitLocker se aplican.
-Windows se valida por Edition, MinimumBuild, MinimumUBR y los ApprovedKB configurados.
+Windows debe ser 10/11; Edition, MinimumBuild y ApprovedKB se comparan si están configurados.
 El UBR mínimo corresponde al mismo build; QuickFixEngineering tiene cobertura limitada.
-Sin estándar de TI se muestra el inventario real como ADVERTENCIA: aprobación pendiente.
-NO EVALUADO indica que no se pudo completar la consulta, no una falta de estándar.
+Con RequireCorporateStandard=false, inventarios completos sin reglas de comparación
+pueden dar OK; su detalle indica que no se definieron restricciones corporativas.
+NO EVALUADO indica una consulta o comprobación exigida que no pudo completarse.
 
 WINDOWS UPDATE Y WI-FI
 WindowsUpdate.UpdateSource admite Default, Managed o WindowsUpdate. Default respeta la fuente
- del agente. Online=false evita solicitar búsqueda en línea, pero una caché sin pendientes
-no acredita actualidad: consulta completada con ADVERTENCIA, vigencia pendiente.
+ del agente. Online=false evita solicitar búsqueda en línea. RequireFreshCatalog=false
+permite OK si la consulta local se completó y cumple los requisitos de pendientes y reinicio.
+El detalle aclara que no se comprobó la vigencia del catálogo. RequireFreshCatalog=true
+exige verificarla en línea; una consulta local deja ADVERTENCIA. Se conservan los avisos
+por actualizaciones o reinicios pendientes y los errores de consulta quedan NO EVALUADO.
 Se muestran pendientes y reinicio detectados. Una consulta fallida queda NO EVALUADO.
-TI debe aprobar Online=true y la fuente cuando proceda.
+Online y la fuente se eligen al configurar una nueva versión.
 CorporateWifi puede exigir seguridad, 802.1X y un ProfileName concreto. La plantilla no presupone
 los parámetros de autenticación no entregados por TI. SSID y flags no demuestran por sí solos
 la identidad del servidor, VLAN, certificados EAP ni acceso a los recursos corporativos.
@@ -58,7 +65,7 @@ python build.py --test ejecuta pruebas aisladas con datos ficticios.
 python build.py compila la versión; no ejecuta el escáner.
 Tools\sign_release.ps1 firma con un certificado que tú seleccionas. No crea confianza.
 En el repositorio, docs\FIRMA-DIGITAL-GRATUITA.md explica la opción gratuita de pruebas y la corporativa.
-Orden de publicación: aprobar baseline -> compilar -> pruebas -> firmar -> empaquetar ZIP.
+Orden de publicación: definir baseline -> compilar -> pruebas -> firmar si procede -> ZIP.
 No recompiles después de firmar. Conserva fuentes, Tests y los 49 WAV para reproducibilidad.
 
 ICONO DE APPTA
@@ -71,3 +78,9 @@ La cabecera muestra APPTA a la izquierda del título y Chinalco e Indra a la der
 conservando las proporciones de los logos.
 Las imágenes están integradas en el ejecutable; no necesitan archivos PNG externos.
 El fondo de la cabecera se redibuja al ampliar la ventana o mover los logos.
+
+SOFTWARE BASE (11 OBLIGATORIOS)
+Adobe Acrobat Reader; Microsoft 365 / Office; Autodesk DWG TrueView;
+K-Lite Codec Pack; Huawei IdeaShare; Google Chrome; Google Earth Pro;
+Microsoft Teams; Power BI Desktop; Citrix Workspace; Xerox Workplace Cloud Client.
+SketchUp Viewer, Adobe AIR y Webex ya no forman parte de los requisitos.

@@ -1,4 +1,4 @@
-# Arquitectura del repositorio — 1.6.6
+# Arquitectura del repositorio — 1.6.7
 
 ## Escritorio
 
@@ -12,6 +12,7 @@ con el compilador de .NET Framework de Windows, integra el baseline y los 49 aud
 | SecurityPolicy.cs | Identidad del baseline, validación de reglas y decisiones de seguridad |
 | EvidenceStore.cs | Directorios privados, historial de evidencia y manifiesto de hashes |
 | DesktopLauncher.cs | Apertura de evidencia mediante el escritorio sin elevación |
+| StartupAccess.cs | Verificación del token administrativo antes de abrir la interfaz |
 | NativeSecurityChecks.cs | Consultas nativas de antivirus, firewall y Wi-Fi |
 | ControlDetailsView.cs | Presentación del detalle de cada control |
 | ScanWorkflow.cs | Evaluación con límite de espera y revalidación completa antes del APTO |
@@ -21,6 +22,11 @@ con el compilador de .NET Framework de Windows, integra el baseline y los 49 aud
 | ScanVoiceAnnouncer.cs | Coordinación de los anuncios de voz |
 | RecordedVoicePack.cs | Composición de los audios integrados |
 | EndpointReadinessScanner.manifest | Solicitud de elevación UAC |
+
+El manifiesto exige `requireAdministrator`. `Program.Main` verifica el token mediante
+`WindowsPrincipal.IsInRole(Administrator)` antes de construir `ScannerForm`.
+Una cuenta administradora sin elevación o un error de verificación bloquea el inicio.
+No se compara el nombre de usuario: admite cuentas locales o de dominio con permisos.
 
 La interfaz todavía se ejecuta con elevación: separar una interfaz sin privilegios
 y un helper limitado es una mejora de arquitectura pendiente. La apertura de PDF
@@ -62,7 +68,7 @@ logs ni claves privadas. Firma primero y empaqueta después para conservar los b
 
 DownloadConfigurator.tsx, lib/software-package.ts y scripts/source-package.mjs se
 conservan para desarrollo y pruebas. El configurador no está publicado en la página y
-un baseline personalizado sería rechazado por el ejecutable 1.6.6 sin recompilación.
+un baseline personalizado sería rechazado por el ejecutable 1.6.7 sin recompilación.
 
 Los logos fuente están en Assets. wrangler.jsonc publica website/out desde la raíz;
 website/wrangler.jsonc ofrece el flujo alternativo desde website.

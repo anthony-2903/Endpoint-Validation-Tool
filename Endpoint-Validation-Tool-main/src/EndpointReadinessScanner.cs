@@ -1,4 +1,4 @@
-// Endpoint Readiness Scanner v1.6.6. Native .NET Framework Windows Forms application.
+// Endpoint Readiness Scanner v1.6.7. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -204,6 +204,11 @@ namespace EndpointReadinessScanner {
   static class Program {
     [STAThread]
     static void Main() {
+      string accessDenied = StartupAccess.GetDenialReason();
+      if (accessDenied != null) {
+        MessageBox.Show(accessDenied, "Acceso denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        return;
+      }
       try {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);

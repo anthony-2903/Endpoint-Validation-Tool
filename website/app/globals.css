@@ -15,6 +15,8 @@ h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
 a, button, summary { -webkit-tap-highlight-color: transparent; }
 a:focus-visible, button:focus-visible, input[type="checkbox"]:focus-visible, summary:focus-visible { outline: 2px solid #9ebcec; outline-offset: 5px; }
 .site-header { background: #090f1ced; }
+.auth-account-dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto; }
+.auth-account-dialog::backdrop { background: #050b15b8; backdrop-filter: blur(4px); }
 .hero { background: radial-gradient(ellipse at 76% 48%, #285aa066, transparent 52%), linear-gradient(115deg, #090f1cdd 25%, #122b5088 100%); }
 .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 70%, #090f1c); }
 .hero-art { position: absolute; width: 1000px; height: 900px; top: -100px; right: -120px; color: #88ace0; opacity: .23; pointer-events: none; }

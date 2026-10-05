@@ -9,6 +9,9 @@ static class SecurityTests {
   static int total;
   static void Assert(bool value, string name) { total++; if (!value) throw new Exception("FAIL: " + name); Console.WriteLine("PASS: " + name); }
   internal static int Run() {
+    Assert(StartupAccess.GetDenialReason(delegate { return true; }) == null, "An administrative process may start without a specific account name requirement");
+    Assert(StartupAccess.GetDenialReason(delegate { return false; }) != null, "A process without administrator privileges is denied before scanning");
+    Assert(StartupAccess.GetDenialReason(delegate { throw new InvalidOperationException("Token query failed"); }).Contains("Acceso bloqueado"), "An unavailable privilege check denies access instead of allowing scanning");
     var original = File.ReadAllBytes("Baseline.json");
     SecurityPolicy.VerifyBaseline(original, SecurityPolicy.ApprovedBaselineHash());
     var modified = original.Concat(new byte[] { 32 }).ToArray();

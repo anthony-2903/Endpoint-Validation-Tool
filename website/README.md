@@ -95,7 +95,7 @@ Validación local: `npm run build` y `npm run typecheck`. Para previsualizar el 
 
 Documentación: https://nextjs.org/docs/app/guides/static-exports y https://developers.cloudflare.com/pages/framework-guides/nextjs/deploy-a-static-nextjs-site/
 
-## Evaluación de la versión 1.6.6
+## Evaluación de la versión 1.6.7
 
 La aprobación de TI es opcional. El paquete incluye 11 aplicaciones base obligatorias;
 se retiraron SketchUp Viewer, Adobe AIR y Webex. `RequireCorporateStandard=false` permite
@@ -135,3 +135,20 @@ en movimiento y una cuadrícula desplazándose lentamente detrás de las seccion
 Usa gradientes CSS y transformaciones, sin canvas, imágenes ni librerías adicionales.
 Es decorativo, no intercepta clics y se pausa al ocultar la pestaña. En móviles
 reduce la intensidad de la cuadrícula; con reducir movimiento queda estático.
+
+La descarga 1.6.7 requiere permisos administrativos efectivos al iniciar. El manifiesto
+solicita UAC y el token se verifica antes de abrir la interfaz o escanear. Cualquier
+cuenta administradora, local o de dominio, puede usarla con el proceso elevado.
+La guía incluida explica el bloqueo de inicio si los permisos faltan o no se verifican.
+
+## Inicio de sesión con Auth0
+
+El layout integra el proveedor cliente del SDK oficial `@auth0/auth0-react`.
+`components/AuthAccount.tsx` añade iniciar sesión, cuenta y cerrar sesión a la cabecera.
+Los identificadores públicos y los orígenes permitidos están en `lib/auth-config.ts`.
+No hay contraseñas ni credenciales administrativas en el frontend. Los tokens usan
+caché en memoria. La sesión de la web no protege los archivos estáticos de descarga.
+
+Consulta [Configuración de Auth0](../docs/AUTH0-WEB.md) para las URLs exactas de Cloudflare
+y desarrollo que debes guardar en Auth0. La administración de usuarios requiere
+una API protegida en Workers; el escritorio requiere una aplicación Native separada.

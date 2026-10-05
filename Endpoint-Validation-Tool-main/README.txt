@@ -1,4 +1,4 @@
-ENDPOINT READINESS SCANNER v1.6.6
+ENDPOINT READINESS SCANNER v1.6.7
 
 ESTADO: VALIDACIÓN SEGÚN LAS REGLAS CONFIGURADAS
 La aprobación de TI es opcional y no es un requisito para obtener OK o APTO.
@@ -8,7 +8,13 @@ OK y APTO describen el cumplimiento de las reglas configuradas, no una homologac
 
 EJECUCIÓN
 Extraiga EndpointReadinessScanner.exe, Baseline.json y README.txt juntos.
-Windows 10/11 con .NET Framework 4.x; se solicita elevación UAC para las consultas.
+Windows 10/11 con .NET Framework 4.x; el ejecutable exige permisos de administrador.
+Puede utilizarse cualquier cuenta administradora, local o de dominio, con el proceso elevado.
+Windows solicita autorización UAC o credenciales administrativas cuando corresponda.
+Al iniciar se comprueba el token de seguridad del proceso: sin permisos de administrador
+o si no pueden verificarse, se muestra Acceso denegado y no se abre el escáner.
+La pertenencia al grupo Administradores sin elevación no permite iniciar.
+No se exige una cuenta con un nombre específico.
 No se desactiva el antivirus, no se instalan certificados ni se cambian políticas de seguridad.
 No existe garantía de cero alertas del EDR. Coordine el piloto con Seguridad.
 

@@ -1,6 +1,6 @@
 # Endpoint Validation Tool
 
-APPTA 1.6.6 es una aplicación Windows de consultas de preparación del equipo.
+APPTA 1.6.7 es una aplicación Windows de consultas de preparación del equipo.
 El código principal está en `Endpoint-Validation-Tool-main/src/` y la web en `website/`.
 Esta versión evalúa las reglas configuradas; la aprobación de TI es opcional y no bloquea
 OK o APTO. El software base incluye 11 aplicaciones obligatorias.
@@ -27,6 +27,9 @@ Endpoint-Validation-Tool/
 ```
 
 El ZIP web contiene el EXE, Baseline.json y README.txt de la carpeta de escritorio.
+La versión 1.6.7 exige un proceso con permisos de administrador: conserva UAC y verifica
+el token antes de abrir el escáner. Admite cualquier cuenta administradora, local o de dominio.
+Si faltan permisos o no pueden verificarse, bloquea el inicio sin escanear ni crear evidencia.
 Los reportes se generan en `%LOCALAPPDATA%\EndpointReadinessScanner\Evidence`, con
 historial por validación. Los logs están en la misma raíz de datos. No se incluyen en el ZIP.
 
@@ -49,12 +52,14 @@ La compilación del escritorio no ejecuta el escáner. Las pruebas utilizan dato
 Si se va a firmar una versión, el orden es definir baseline, compilar, verificar, firmar y
 empaquetar la web. No recompiles el EXE después de firmar.
 
+- [Acceso exclusivo con permisos de administrador en 1.6.7](docs/ACCESO-ADMINISTRADOR-1.6.7.md)
 - [Requisitos opcionales y software base de 1.6.6](docs/REQUISITOS-OPCIONALES-1.6.6.md)
 - [Corrección histórica de Windows / KB y Windows Update en 1.6.1](docs/CORRECCIONES-WINDOWS-1.6.1.md)
 - [Correcciones y pendientes de 1.6.0](docs/CORRECCIONES-SEGURIDAD-1.6.0.md)
 - [Firma digital con herramientas gratuitas](docs/FIRMA-DIGITAL-GRATUITA.md)
 - [Arquitectura](docs/ARQUITECTURA.md)
 - [Web y despliegue](website/README.md)
+- [Inicio de sesión web con Auth0](docs/AUTH0-WEB.md)
 
 Preparación de una versión en un solo comando (sin publicar):
 

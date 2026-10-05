@@ -28,7 +28,7 @@ speech_candidates = list((framework / 'assembly' / 'GAC_MSIL' / 'System.Speech')
 if not speech_candidates:
     raise RuntimeError('System.Speech.dll from .NET Framework 4.x is required to compile the application.')
 common += ['/r:' + str(speech_candidates[0])]
-sources = [str(SOURCE_DIR / name) for name in ['EndpointReadinessScanner.cs', 'NativeSecurityChecks.cs', 'ControlDetailsView.cs', 'ScanVoiceAnnouncer.cs', 'RecordedVoicePack.cs', 'ScanWorkflow.cs', 'PdfReportWriter.cs', 'PdfReportOpener.cs', 'SecurityPolicy.cs', 'EvidenceStore.cs', 'DesktopLauncher.cs', 'AssemblyInfo.cs']]
+sources = [str(SOURCE_DIR / name) for name in ['EndpointReadinessScanner.cs', 'NativeSecurityChecks.cs', 'ControlDetailsView.cs', 'ScanVoiceAnnouncer.cs', 'RecordedVoicePack.cs', 'ScanWorkflow.cs', 'PdfReportWriter.cs', 'PdfReportOpener.cs', 'SecurityPolicy.cs', 'EvidenceStore.cs', 'DesktopLauncher.cs', 'StartupAccess.cs', 'AssemblyInfo.cs']]
 common.append('/resource:' + str(ROOT / 'Baseline.json') + ',EndpointReadinessScanner.ApprovedBaseline.json')
 icon_path = ROOT / 'Resources' / 'APPTA.ico'
 if not icon_path.is_file():

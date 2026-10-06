@@ -1,5 +1,8 @@
 # Acceso web y administración con Supabase
 
+El directorio permite [editar y eliminar usuarios](EDITAR-ELIMINAR-USUARIOS.md), con
+confirmación de eliminación y protección de la cuenta actual y del último administrador.
+
 La versión 1.6.9 añade nombre/apellido administrados y una comprobación automática
 de base de datos desde Cloudflare. Consulta [Comprobación y operadores](COMPROBACION-SUPABASE-Y-OPERADORES-1.6.9.md).
 

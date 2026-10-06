@@ -100,6 +100,27 @@ Deno.serve(async (request: Request) => {
       return reply({ id: data.user.id }, 201);
     }
 
+    if (body.action === "edit" || body.action === "delete") {
+      if (typeof body.userId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.userId))
+        return reply({ error: "Usuario inválido." }, 400);
+      if (body.action === "delete") {
+        if (body.userId === actorId) return reply({ error: "No puedes eliminar tu propia cuenta desde esta sesión." }, 409);
+        const { error } = await admin.rpc("appta_admin_delete_user", { p_actor_id: actorId, p_user_id: body.userId });
+        if (error) return reply({ error: "No se pudo eliminar la cuenta. Debe conservarse un administrador activo; las cuentas con archivos almacenados pueden requerir revisión." }, 409);
+        return reply({ ok: true });
+      }
+      const firstName = typeof body.firstName === "string" ? body.firstName.trim().replace(/\s+/g, " ") : "";
+      const lastName = typeof body.lastName === "string" ? body.lastName.trim().replace(/\s+/g, " ") : "";
+      if (!firstName || !lastName || firstName.length > 80 || lastName.length > 80 ||
+          /[\u0000-\u001f\u007f]/.test(firstName + lastName) || !["admin", "technician"].includes(body.role) || typeof body.active !== "boolean")
+        return reply({ error: "Revisa nombre, apellido, rol y estado de acceso." }, 400);
+      const { error } = await admin.rpc("appta_admin_edit_user", {
+        p_actor_id: actorId, p_user_id: body.userId, p_first_name: firstName, p_last_name: lastName, p_role: body.role, p_active: body.active,
+      });
+      if (error) return reply({ error: "No se pudo guardar la cuenta. Debe conservarse al menos un administrador activo." }, 409);
+      return reply({ ok: true });
+    }
+
     if (body.action === "update") {
       if (typeof body.userId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.userId) ||
           !["admin", "technician"].includes(body.role) || typeof body.active !== "boolean") return reply({ error: "Rol, usuario o estado inválido." }, 400);

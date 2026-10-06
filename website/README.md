@@ -1,5 +1,8 @@
 # Web de APPTA
 
+El directorio administrativo incluye Editar (nombre, apellido, rol y acceso) y Eliminar
+con confirmación. Consulta [Gestión de usuarios](../docs/EDITAR-ELIMINAR-USUARIOS.md).
+
 La versión 1.6.9 requiere nombre y apellido al crear cuentas y muestra esos datos en
 el directorio y el PDF del escáner. El Worker comprueba Supabase tres veces al día.
 Consulta [Comprobación y operadores](../docs/COMPROBACION-SUPABASE-Y-OPERADORES-1.6.9.md).

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowDown, RefreshCw, ShieldCheck, Users, UserPlus, Search, CheckCircle2, UserRoundCog, PauseCircle } from "lucide-react";
+import { ArrowLeft, ArrowDown, RefreshCw, ShieldCheck, Users, UserPlus, Search, CheckCircle2, UserRoundCog, PauseCircle, Pencil, Trash2, X } from "lucide-react";
 import { adminRequest, AdminApiError, type ManagedUser, type UserList } from "../lib/admin-api";
 import { useSession } from "./SessionProvider";
 import SupabaseAccount from "./SupabaseAccount";
@@ -31,6 +31,11 @@ export default function AdminPanel() {
   const [lastName, setLastName] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"admin" | "technician">("technician");
+  const manager = useRef<HTMLDialogElement>(null);
+  const [selected, setSelected] = useState<ManagedUser | null>(null);
+  const [mode, setMode] = useState<"edit" | "delete">("edit");
+  const [draft, setDraft] = useState({ firstName: "", lastName: "", role: "technician", active: true });
+  const [dialogError, setDialogError] = useState<string | null>(null);
   const filtered = useMemo(() => users.filter(user => `${user.email} ${user.firstName} ${user.lastName}`.toLowerCase().includes(query.trim().toLowerCase())), [users, query]);
 
   function stillCurrent(version: number) {
@@ -58,6 +63,7 @@ export default function AdminPanel() {
   }
 
   useEffect(() => {
+    manager.current?.close(); setSelected(null); setDialogError(null);
     abort.current?.abort(); setUsers([]); setStats(zero); setMessage(null); setLoading(false);
     if (allowed) void load(1, auth.epoch);
     else if (auth.status === "authenticated") router.replace("/");
@@ -94,6 +100,32 @@ export default function AdminPanel() {
     finally { setBusy(false); }
   }
 
+  function openManager(user: ManagedUser, action: "edit" | "delete") {
+    if (busy || !allowed) return;
+    setSelected(user); setMode(action); setDialogError(null);
+    setDraft({ firstName: user.firstName, lastName: user.lastName, role: user.role, active: user.active });
+    manager.current?.showModal();
+  }
+
+  async function manage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected || busy || !allowed) return;
+    const version = auth.epoch, target = selected;
+    setBusy(true); setDialogError(null);
+    try {
+      await adminRequest({ action: mode, userId: target.id, ...(mode === "edit" ? draft : {}) });
+      if (!stillCurrent(version)) return;
+      manager.current?.close();
+      if (target.id === auth.user?.id) await auth.revalidate();
+      else {
+        await load(mode === "delete" ? 1 : page, version);
+        if (stillCurrent(version)) { setSuccess(true); setMessage(mode === "delete" ? "Cuenta eliminada." : "Datos del usuario actualizados."); }
+      }
+    } catch (error) {
+      if (stillCurrent(version)) { setDialogError(error instanceof Error ? error.message : "No se pudo completar la operación."); failed(error, version); }
+    } finally { setBusy(false); }
+  }
+
   return <div className="admin-shell min-h-screen text-ink">
     <aside className="admin-sidebar">
       <Link href="/" className="admin-brand"><img src="/brand/icon-Appta.png" alt="" width={44} height={44}/><span>APPTA<small>Centro de administración</small></span></Link>
@@ -123,15 +155,29 @@ export default function AdminPanel() {
             </form>
           </section>
           <section className="admin-users-card"><div className="admin-users-toolbar"><div><h2>Directorio de usuarios</h2><p>{users.length} cuentas en esta página</p></div><div className="admin-table-tools"><label className="admin-search"><Search size={16}/><input aria-label="Buscar nombre o correo en esta página" placeholder="Buscar nombre o correo" value={query} onChange={event => setQuery(event.target.value)}/></label><button type="button" aria-label="Actualizar usuarios" disabled={busy || loading} onClick={() => load(page)} className="admin-icon-button"><RefreshCw size={17}/></button></div></div>
-            <div className="admin-table-labels"><span>USUARIO</span><span>ROL</span><span>ACCESO</span></div>
+            <div className="admin-table-labels"><span>USUARIO</span><span>ROL</span><span>ACCESO</span><span>OPCIONES</span></div>
             {loading ? <p role="status" className="admin-list-empty">Actualizando directorio…</p> : filtered.length === 0 ? <p className="admin-list-empty">No hay usuarios que coincidan con la búsqueda.</p> : filtered.map(user => {
               const lastAdmin = stats.admins === 1 && user.role === "admin" && user.active;
-              return <article key={user.id} className="admin-user-row"><div className="admin-user-identity"><span className="admin-avatar">{(user.firstName || user.email).slice(0,1).toUpperCase()}</span><div><p className="admin-operator-name">{[user.firstName, user.lastName].filter(Boolean).join(" ") || "Nombre pendiente"}</p><p>{user.email}</p><small>{user.id === auth.user?.id ? "Tu cuenta" : user.pending ? "Creación pendiente de recuperación" : "Cuenta de APPTA"}{lastAdmin ? " · Último administrador" : ""}</small></div></div><select aria-label={`Rol de ${user.email}`} disabled={busy || lastAdmin} value={user.role} onChange={event => update(user,event.target.value,user.active)} className="admin-role-select"><option value="technician">Técnico</option><option value="admin">Administrador</option></select><button type="button" disabled={busy || lastAdmin} aria-label={`${user.active ? "Desactivar" : "Activar"} ${user.email}`} onClick={() => update(user,user.role,!user.active)} className={`admin-access ${user.active ? "admin-access-active" : ""}`}><span/>{user.active ? "Activo" : "Inactivo"}</button></article>;
+              return <article key={user.id} className="admin-user-row"><div className="admin-user-identity"><span className="admin-avatar">{(user.firstName || user.email).slice(0,1).toUpperCase()}</span><div><p className="admin-operator-name">{[user.firstName, user.lastName].filter(Boolean).join(" ") || "Nombre pendiente"}</p><p>{user.email}</p><small>{user.id === auth.user?.id ? "Tu cuenta" : user.pending ? "Creación pendiente de recuperación" : "Cuenta de APPTA"}{lastAdmin ? " · Último administrador" : ""}</small></div></div><select aria-label={`Rol de ${user.email}`} disabled={busy || lastAdmin} value={user.role} onChange={event => update(user,event.target.value,user.active)} className="admin-role-select"><option value="technician">Técnico</option><option value="admin">Administrador</option></select><button type="button" disabled={busy || lastAdmin} aria-label={`${user.active ? "Desactivar" : "Activar"} ${user.email}`} onClick={() => update(user,user.role,!user.active)} className={`admin-access ${user.active ? "admin-access-active" : ""}`}><span/>{user.active ? "Activo" : "Inactivo"}</button><div className="admin-row-actions"><button type="button" disabled={busy || loading} aria-label={`Editar ${user.email}`} onClick={() => openManager(user,"edit")}><Pencil size={14}/>Editar</button><button type="button" className="admin-delete" disabled={busy || loading || lastAdmin || user.id === auth.user?.id} aria-label={`Eliminar ${user.email}`} onClick={() => openManager(user,"delete")}><Trash2 size={14}/>Eliminar</button></div></article>;
             })}
             <div className="admin-pagination"><span>Página {page} · 50 cuentas por página</span><div><button type="button" disabled={busy || loading || page <= 1} onClick={() => load(page-1)}>Anterior</button><button type="button" disabled={busy || loading || !hasNext} onClick={() => load(page+1)}>Siguiente</button></div></div>
           </section>
         </>}
       </main>
+      <dialog ref={manager} className="account-dialog admin-manager" aria-labelledby="user-manager-title" onCancel={event => { if (busy) event.preventDefault(); }} onClose={() => { setSelected(null); setDialogError(null); }}>
+        <div className="admin-dialog-heading"><h2 id="user-manager-title">{mode === "edit" ? "Editar usuario" : "Eliminar usuario"}</h2><button type="button" aria-label="Cerrar opciones del usuario" disabled={busy} onClick={() => manager.current?.close()}><X size={18}/></button></div>
+        <p className="admin-dialog-email">{selected?.email}</p>
+        <form onSubmit={manage}>
+          {mode === "edit" ? <div className="admin-edit-fields">
+            <div><label htmlFor="edit-first-name">Nombre</label><input id="edit-first-name" required maxLength={80} className="admin-input" disabled={busy} value={draft.firstName} onChange={event => setDraft({ ...draft, firstName: event.target.value })}/></div>
+            <div><label htmlFor="edit-last-name">Apellido</label><input id="edit-last-name" required maxLength={80} className="admin-input" disabled={busy} value={draft.lastName} onChange={event => setDraft({ ...draft, lastName: event.target.value })}/></div>
+            <div><label htmlFor="edit-role">Rol</label><select id="edit-role" className="admin-input" disabled={busy || (stats.admins === 1 && selected?.role === "admin" && selected.active)} value={draft.role} onChange={event => setDraft({ ...draft, role: event.target.value })}><option value="technician">Técnico</option><option value="admin">Administrador</option></select></div>
+            <label className="admin-edit-active"><input type="checkbox" disabled={busy || (stats.admins === 1 && selected?.role === "admin" && selected.active)} checked={draft.active} onChange={event => setDraft({ ...draft, active: event.target.checked })}/>Acceso activo</label>
+          </div> : <p className="admin-delete-explanation">Se eliminará la cuenta de {[selected?.firstName,selected?.lastName].filter(Boolean).join(" ") || selected?.email} y perderá acceso a APPTA. Esta acción es definitiva. Los reportes ya guardados en los equipos se conservan.</p>}
+          {dialogError && <p role="alert" className="admin-notice">{dialogError}</p>}
+          <div className="admin-dialog-actions"><button type="button" disabled={busy} onClick={() => manager.current?.close()}>Cancelar</button><button type="submit" disabled={busy} className={mode === "delete" ? "admin-delete" : "admin-primary"}>{busy ? "Procesando…" : mode === "edit" ? "Guardar cambios" : "Eliminar cuenta"}</button></div>
+        </form>
+      </dialog>
     </div>
   </div>;
 }

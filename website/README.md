@@ -1,5 +1,8 @@
 # Web de APPTA
 
+La descarga 1.6.10 corrige la detección de agentes de seguridad y acepta MCP-INT-TEMP
+como red alternativa. Consulta [Detalles de detección](../docs/DETECCION-SEGURIDAD-WIFI-1.6.10.md).
+
 El directorio administrativo incluye Editar (nombre, apellido, rol y acceso) y Eliminar
 con confirmación. Consulta [Gestión de usuarios](../docs/EDITAR-ELIMINAR-USUARIOS.md).
 

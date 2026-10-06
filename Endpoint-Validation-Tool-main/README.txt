@@ -1,4 +1,14 @@
-ENDPOINT READINESS SCANNER v1.6.9
+ENDPOINT READINESS SCANNER v1.6.10
+
+DETECCIÓN DE SEGURIDAD Y RED
+Cortex XDR consulta cyserver y la variante histórica CyveraService. Endpoint Central
+reconoce también ManageEngine UEMS - Agent. Intel EMA consulta el servicio del agente
+y su registro de producto documentado, aunque no exista una entrada de desinstalación.
+El detalle muestra el origen del inventario y el servicio realmente encontrado.
+Un inventario inaccesible se marca NO EVALUADO, sin afirmar que el agente esté ausente.
+Un servicio requerido detenido sigue impidiendo aprobar el control.
+Wi-Fi acepta MCP_INT_CORP o MCP-INT-TEMP, con conexión activa y seguridad habilitada.
+Los requisitos de perfil y 802.1X se mantienen según la configuración del baseline.
 
 IDENTIFICACIÓN DEL OPERADOR
 Las cuentas nuevas incluyen nombre y apellido registrados por el administrador.

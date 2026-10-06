@@ -64,12 +64,18 @@ namespace EndpointReadinessScanner {
     }
 
     internal static ProtectionCheck EvaluateWifi(string requiredSsid, IList<WifiConnection> connections, bool requireSecurity = false, bool requireOneX = false, string profileName = null) {
-      byte[] expected = Encoding.UTF8.GetBytes(requiredSsid);
+      return EvaluateWifi(new[] { requiredSsid }, connections, requireSecurity, requireOneX, profileName);
+    }
+    internal static ProtectionCheck EvaluateWifi(IList<string> acceptedSsids, IList<WifiConnection> connections, bool requireSecurity = false, bool requireOneX = false, string profileName = null) {
+      if (acceptedSsids == null || acceptedSsids.Count == 0 || acceptedSsids.Any(ssid => string.IsNullOrWhiteSpace(ssid) || Encoding.UTF8.GetByteCount(ssid) > 32))
+        return new ProtectionCheck("NO EVALUADO", "Lista de SSID aprobados inválida.");
+      if (connections == null) return new ProtectionCheck("NO EVALUADO", "No se pudieron consultar las interfaces Wi-Fi.");
+      var expected = acceptedSsids.Select(Encoding.UTF8.GetBytes).ToList();
       var details = connections.Select(c => "Interfaz: " + c.Name + " | Estado: " +
         (c.Error != null ? "NO EVALUADO (" + c.Error + ")" : c.Connected ? "Conectado" : "No conectado") +
         " | SSID: " + (c.Connected && c.Ssid != null ? Encoding.UTF8.GetString(c.Ssid) : "No disponible") + " | Seguridad: " + c.SecurityEnabled + " | 802.1X: " + c.OneXEnabled + " | Perfil: " + c.ProfileName).ToList();
       string detected = details.Count == 0 ? "No se detectaron interfaces Wi-Fi." : string.Join("\r\n", details);
-      bool match = connections.Any(c => c.Error == null && c.Connected && c.Ssid != null && c.Ssid.SequenceEqual(expected) && (!requireSecurity || c.SecurityEnabled) && (!requireOneX || c.OneXEnabled) && (string.IsNullOrWhiteSpace(profileName) || string.Equals(c.ProfileName, profileName, StringComparison.Ordinal)));
+      bool match = connections.Any(c => c.Error == null && c.Connected && c.Ssid != null && expected.Any(ssid => c.Ssid.SequenceEqual(ssid)) && (!requireSecurity || c.SecurityEnabled) && (!requireOneX || c.OneXEnabled) && (string.IsNullOrWhiteSpace(profileName) || string.Equals(c.ProfileName, profileName, StringComparison.Ordinal)));
       return new ProtectionCheck(match ? "OK" : connections.Any(c => c.Error != null) ? "NO EVALUADO" : "FALLA", detected);
     }
 

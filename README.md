@@ -1,6 +1,8 @@
 # Endpoint Validation Tool
 
-APPTA 1.6.9 es una aplicación Windows de consultas de preparación del equipo.
+APPTA 1.6.10 es una aplicación Windows de consultas de preparación del equipo.
+Se corrigió la detección de agentes y se agregó MCP-INT-TEMP como Wi-Fi alternativa.
+Consulta [Detección de seguridad y Wi-Fi](docs/DETECCION-SEGURIDAD-WIFI-1.6.10.md).
 Nombre y apellido del operador se registran desde el panel administrativo y aparecen
 en el PDF. Cloudflare comprueba la base de datos a las 07:00, 15:00 y 23:00 de Perú.
 Consulta [Comprobación automática y operadores](docs/COMPROBACION-SUPABASE-Y-OPERADORES-1.6.9.md).

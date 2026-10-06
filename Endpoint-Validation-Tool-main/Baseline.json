@@ -1,5 +1,5 @@
 {
-  "BaselineVersion": "1.6.9",
+  "BaselineVersion": "1.6.10",
   "LocalAdministrators": {
     "AllowedMembers": []
   },
@@ -11,14 +11,16 @@
   "SecurityAgents": [
     {
       "Name": "Cortex XDR",
-      "ServiceName": "pmpsys",
+      "ServiceName": "cyserver",
+      "ServiceNames": ["CyveraService"],
       "Required": true,
       "MinimumVersion": "",
       "DetectionKind": "Registry",
       "DisplayNamePatterns": [
         "Cortex XDR",
         "Palo Alto Networks Cortex",
-        "Cyvera"
+        "Cyvera",
+        "Traps"
       ]
     },
     {
@@ -33,8 +35,10 @@
       ]
     },
     {
-      "Name": "Endpoint Central",
+      "Name": "ManageEngine UEMS - Agent",
       "ServiceName": "DesktopCentralAgent",
+      "ServiceNames": ["ManageEngine UEMS - Agent"],
+      "ServiceDisplayNames": ["ManageEngine UEMS - Agent", "ManageEngine Desktop Central - Agent"],
       "Required": true,
       "MinimumVersion": "",
       "DetectionKind": "Registry",
@@ -42,19 +46,23 @@
         "ManageEngine Endpoint Central",
         "Endpoint Central",
         "ManageEngine Desktop Central",
-        "Desktop Central Agent"
+        "Desktop Central Agent",
+        "ManageEngine UEMS - Agent"
       ]
     },
     {
       "Name": "Intel EMA",
-      "ServiceName": "EMAService",
+      "ServiceName": "EmaAgent",
+      "ServiceDisplayNames": ["Intel(R) EMA Agent", "Intel(R) EMA Agent background service"],
+      "RegistryInstallKeys": ["SOFTWARE\\Intel\\EmaAgent"],
       "Required": true,
       "MinimumVersion": "",
       "DetectionKind": "Registry",
       "DisplayNamePatterns": [
         "Intel(R) Endpoint Management Assistant",
         "Intel EMA",
-        "EMA Agent"
+        "EMA Agent",
+        "Intel(R) EMA Agent"
       ]
     },
     {
@@ -247,6 +255,7 @@
   "CorporateWifi": {
     "Required": true,
     "Ssid": "MCP_INT_CORP",
+    "AlternativeSsids": ["MCP-INT-TEMP"],
     "RequireSecurity": true,
     "RequireOneX": false,
     "ProfileName": ""

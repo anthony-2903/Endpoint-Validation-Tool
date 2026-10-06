@@ -1,4 +1,4 @@
-// Endpoint Readiness Scanner v1.6.9. Native .NET Framework Windows Forms application.
+// Endpoint Readiness Scanner v1.6.10. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -24,6 +24,9 @@ namespace EndpointReadinessScanner {
   public class Rule {
     public string Name { get; set; }
     public string ServiceName { get; set; }
+    public List<string> ServiceNames { get; set; }
+    public List<string> ServiceDisplayNames { get; set; }
+    public List<string> RegistryInstallKeys { get; set; }
     public bool Required { get; set; }
     public string MinimumVersion { get; set; }
     public string DetectionKind { get; set; }
@@ -43,7 +46,7 @@ namespace EndpointReadinessScanner {
   public class WindowsUpdateRule { public bool Required { get; set; } public bool RequireNoPendingUpdates { get; set; } public bool RequireNoReboot { get; set; } public string UpdateSource { get; set; } public bool Online { get; set; } public bool RequireFreshCatalog { get; set; } }
 
   /// <summary>Define la red Wi-Fi corporativa requerida.</summary>
-  public class CorporateWifiRule { public bool Required { get; set; } public string Ssid { get; set; } public bool RequireSecurity { get; set; } public bool RequireOneX { get; set; } public string ProfileName { get; set; } }
+  public class CorporateWifiRule { public bool Required { get; set; } public string Ssid { get; set; } public List<string> AlternativeSsids { get; set; } public bool RequireSecurity { get; set; } public bool RequireOneX { get; set; } public string ProfileName { get; set; } }
 
   /// <summary>Archivo Baseline.json deserializado para el escaneo.</summary>
   public class Baseline {
@@ -1096,28 +1099,31 @@ namespace EndpointReadinessScanner {
     }
 
     ScanResult CheckAgents() {
-      var apps = Installed(); var details = new List<string>(); var failures = new List<string>(); var unknown = new List<string>();
+      var inventory = AgentInspection.ReadSoftware(baseline.SecurityAgents);
+      var services = AgentInspection.ReadServices(baseline.SecurityAgents);
+      var details = new List<string>(); var failures = new List<string>(); var unknown = new List<string>();
       foreach (var rule in baseline.SecurityAgents) {
         ProtectionCheck check;
+        try {
         if (rule.DetectionKind == "Antivirus") check = NativeSecurityChecks.ReadAntivirus();
         else if (rule.DetectionKind == "Firewall") check = GetActiveFirewallInfo();
         else {
-          string state = string.IsNullOrWhiteSpace(rule.ServiceName) ? "NotRequired" : ReadServiceState(rule.ServiceName);
-          check = SecurityPolicy.EvaluateAgent(rule, FindMatchingSoftware(apps, rule), state, baseline.RequireCorporateStandard);
+          string serviceDetail;
+          string state = AgentInspection.ServiceState(rule, services, out serviceDetail);
+          var installed = FindMatchingSoftware(inventory.Apps, rule);
+          check = AgentInspection.Evaluate(rule, installed, state, inventory.Errors.Count > 0, baseline.RequireCorporateStandard);
+          string source;
+          check.Details += " | Registro: " + (installed != null && inventory.Sources.TryGetValue(installed, out source) ? source + " / " + installed.DisplayName : "No confirmado") + " | " + serviceDetail;
         }
-        details.Add(rule.Name + ": " + check.Details + (rule.Required ? "" : " (opcional)"));
+        } catch { check = new ProtectionCheck("NO EVALUADO", "No se pudo completar la consulta de este agente."); }
+        details.Add("[" + (rule.Required ? check.Status : "OPCIONAL") + "] " + rule.Name + ": " + check.Details);
         if (rule.Required && check.Status == "FALLA") failures.Add(rule.Name);
         if (rule.Required && check.Status != "OK" && check.Status != "FALLA") unknown.Add(rule.Name);
       }
+      if (inventory.Errors.Count > 0) details.Add("Inventario parcial: " + string.Join("; ", inventory.Errors.Distinct().Take(10)));
       string status = failures.Any() ? "FALLA" : unknown.Any() ? "NO EVALUADO" : "OK";
       return Result("Agentes de seguridad", status, "Requisitos de SecurityAgents del baseline", string.Join("\r\n", details),
         string.Join(", ", failures.Concat(unknown)), status == "OK" ? "" : "Revise instalación, servicio y versión de los agentes indicados.");
-    }
-
-    static string ReadServiceState(string name) {
-      try { using (var service = new ServiceController(name)) return service.Status.ToString(); }
-      catch (InvalidOperationException) { return "NotInstalled"; }
-      catch { return "Unknown"; }
     }
 
     static ProtectionCheck GetActiveFirewallInfo() {
@@ -1172,12 +1178,8 @@ namespace EndpointReadinessScanner {
 
     SoftwareInfo FindMatchingSoftware(List<SoftwareInfo> apps, Rule rule) {
       if (apps == null || rule == null) return null;
-      var patterns = rule.DisplayNamePatterns;
-      // Only literal prefixes approved in the embedded baseline; no executable paths or regex input.
-      return apps.Where(app => !string.IsNullOrWhiteSpace(app.DisplayName) &&
-        (string.Equals(app.DisplayName.Trim(), rule.Name.Trim(), StringComparison.OrdinalIgnoreCase) ||
-         (patterns != null && patterns.Any(p => !string.IsNullOrWhiteSpace(p) &&
-           (string.Equals(app.DisplayName, p, StringComparison.OrdinalIgnoreCase) || app.DisplayName.StartsWith(p + " ", StringComparison.OrdinalIgnoreCase))))))
+      // Literal product names and word boundaries; no substring or regex matching.
+      return apps.Where(app => AgentInspection.MatchesSoftware(app, rule))
         .OrderByDescending(app => { System.Version version; return System.Version.TryParse(app.DisplayVersion, out version) ? version : new System.Version(0, 0); }).FirstOrDefault();
     }
 
@@ -1288,12 +1290,15 @@ namespace EndpointReadinessScanner {
         var wifi = baseline.CorporateWifi;
         if (wifi != null && !wifi.Required)
           return Result("Wi-Fi corporativa", "OK", "Control Wi-Fi no requerido", "Control deshabilitado en Baseline.json.", "", "");
-        if (wifi == null || string.IsNullOrWhiteSpace(wifi.Ssid) || Encoding.UTF8.GetByteCount(wifi.Ssid) > 32)
+        var ssids = wifi == null ? new List<string>() :
+          (string.IsNullOrWhiteSpace(wifi.Ssid) ? new List<string>() : new List<string> { wifi.Ssid }).Concat(wifi.AlternativeSsids ?? new List<string>()).Distinct(StringComparer.Ordinal).ToList();
+        if (ssids.Count == 0 || ssids.Count > 8 || ssids.Any(ssid => string.IsNullOrWhiteSpace(ssid) || Encoding.UTF8.GetByteCount(ssid) > 32))
           return Result("Wi-Fi corporativa", "ADVERTENCIA", "SSID corporativo válido definido en Baseline.json", "SSID ausente o inválido.", "Configure un SSID de hasta 32 bytes.", "Revise CorporateWifi.Ssid.");
-        ProtectionCheck check = NativeSecurityChecks.EvaluateWifi(wifi.Ssid, NativeSecurityChecks.ReadWifi(), wifi.RequireSecurity, wifi.RequireOneX, wifi.ProfileName);
-        return Result("Wi-Fi corporativa", check.Status, "SSID esperado: " + wifi.Ssid + "; seguridad: " + wifi.RequireSecurity + "; 802.1X: " + wifi.RequireOneX + "; perfil: " + (wifi.ProfileName ?? "sin requisito") + ". No acredita VLAN ni identidad del servidor.", check.Details,
-          check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? "No se pudo consultar la conexión Wi-Fi." : "El equipo no tiene una conexión activa al SSID corporativo requerido.",
-          check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? "Revise el servicio WLAN AutoConfig y los permisos de ubicación de Windows; vuelva a validar." : "Conecte el equipo a " + wifi.Ssid + " y vuelva a ejecutar el escaneo.");
+        ProtectionCheck check = NativeSecurityChecks.EvaluateWifi(ssids, NativeSecurityChecks.ReadWifi(), wifi.RequireSecurity, wifi.RequireOneX, wifi.ProfileName);
+        string accepted = string.Join(" / ", ssids);
+        return Result("Wi-Fi corporativa", check.Status, "SSID aceptados (cualquiera): " + accepted + "; seguridad: " + wifi.RequireSecurity + "; 802.1X: " + wifi.RequireOneX + "; perfil: " + (string.IsNullOrWhiteSpace(wifi.ProfileName) ? "sin requisito" : wifi.ProfileName) + ". No acredita VLAN ni identidad del servidor.", check.Details,
+          check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? "No se pudo consultar la conexión Wi-Fi." : "La conexión no cumple el SSID, la seguridad o el perfil configurados.",
+          check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? "Revise el servicio WLAN AutoConfig y los permisos de ubicación de Windows; vuelva a validar." : "Conecte el equipo a una red aceptada: " + accepted + ", y vuelva a ejecutar el escaneo.");
       } catch (Exception e) {
         return Result("Wi-Fi corporativa", "NO EVALUADO", "Consultar la conexión Wi-Fi corporativa", "", e.Message,
           "Revise el servicio WLAN AutoConfig y los permisos de ubicación de Windows; vuelva a validar.");

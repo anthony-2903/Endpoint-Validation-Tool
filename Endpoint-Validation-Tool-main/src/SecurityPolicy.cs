@@ -7,7 +7,7 @@ using System.Text;
 
 namespace EndpointReadinessScanner {
   internal static class SecurityPolicy {
-    internal const string Version = "1.6.9";
+    internal const string Version = "1.6.10";
     internal static string Hash(byte[] value) {
       using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(value)).Replace("-", "").ToLowerInvariant();
     }
@@ -45,6 +45,12 @@ namespace EndpointReadinessScanner {
           throw new InvalidOperationException("Prefijo de nombre inválido: " + rule.Name);
         if (rule.DetectionKind != null && !new[] { "Registry", "Antivirus", "Firewall" }.Contains(rule.DetectionKind))
           throw new InvalidOperationException("Método de detección no soportado: " + rule.Name);
+        if (AgentInspection.Names(rule).Concat(rule.ServiceDisplayNames ?? new List<string>()).Any(name => string.IsNullOrWhiteSpace(name) || name.Length > 160 || name.Any(char.IsControl)))
+          throw new InvalidOperationException("Nombre de servicio inválido: " + rule.Name);
+        if (rule.ServiceNames != null && rule.ServiceNames.Any(string.IsNullOrWhiteSpace))
+          throw new InvalidOperationException("Alias de servicio vacío: " + rule.Name);
+        if (rule.RegistryInstallKeys != null && rule.RegistryInstallKeys.Any(path => string.IsNullOrWhiteSpace(path) || !path.StartsWith(@"SOFTWARE\", StringComparison.OrdinalIgnoreCase) || path.Length > 240 || path.Contains("..") || path.Any(char.IsControl)))
+          throw new InvalidOperationException("Ruta de registro del agente inválida: " + rule.Name);
       }
     }
     internal static ProtectionCheck EvaluateAdmins(IList<string> allowed, IList<string> members, bool requireCorporateStandard = false) {
@@ -119,8 +125,8 @@ namespace EndpointReadinessScanner {
     }
     internal static ProtectionCheck EvaluateAgent(Rule rule, SoftwareInfo app, string serviceState, bool requireCorporateStandard = false) {
       if (app == null) return new ProtectionCheck(rule.Required ? "FALLA" : "OK", "No instalado" + (rule.Required ? "" : " (opcional)"));
-      if (!string.IsNullOrWhiteSpace(rule.ServiceName) && serviceState != "Running")
-        return new ProtectionCheck(rule.Required ? (serviceState == "Unknown" ? "NO EVALUADO" : "FALLA") : "OK", "Servicio " + rule.ServiceName + ": " + serviceState);
+      if (AgentInspection.RequiresService(rule) && serviceState != "Running")
+        return new ProtectionCheck(rule.Required ? (serviceState == "Unknown" ? "NO EVALUADO" : "FALLA") : "OK", "Servicio requerido: " + serviceState);
       if (requireCorporateStandard && rule.Required && string.IsNullOrWhiteSpace(rule.MinimumVersion)) return new ProtectionCheck("NO EVALUADO", "El modo estricto exige definir una versión mínima para este agente.");
       Version current, minimum;
       if (!string.IsNullOrWhiteSpace(rule.MinimumVersion)) {
@@ -128,7 +134,7 @@ namespace EndpointReadinessScanner {
         if (!System.Version.TryParse(rule.MinimumVersion, out minimum) || current < minimum)
           return new ProtectionCheck(rule.Required ? "FALLA" : "OK", "Versión inferior a " + rule.MinimumVersion);
       }
-      return new ProtectionCheck("OK", "Instalado; versión " + (app.DisplayVersion ?? "no disponible") + (string.IsNullOrWhiteSpace(rule.ServiceName) ? "" : "; servicio Running") + (string.IsNullOrWhiteSpace(rule.MinimumVersion) ? "; sin mínimo de versión definido" : ""));
+      return new ProtectionCheck("OK", "Instalado; versión " + (string.IsNullOrWhiteSpace(app.DisplayVersion) ? "no disponible" : app.DisplayVersion) + (AgentInspection.RequiresService(rule) ? "; servicio Running" : "") + (string.IsNullOrWhiteSpace(rule.MinimumVersion) ? "; sin mínimo de versión definido" : ""));
     }
   }
 }

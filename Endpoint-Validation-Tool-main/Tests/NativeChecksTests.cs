@@ -72,6 +72,7 @@ static class NativeChecksTests {
       total += SecurityTests.Run();
       total += WorkflowTests.Run();
       total += OperatorAuthTests.Run();
+      total += AgentInspectionTests.Run();
       Console.WriteLine("Passed " + total + " regression tests.");
       if (args.Contains("--auth-live")) OperatorAuthTests.Live();
       int previewIndex = Array.IndexOf(args, "--voice-preview");
@@ -81,6 +82,9 @@ static class NativeChecksTests {
       int uiIndex = Array.IndexOf(args, "--ui-preview");
       if (uiIndex >= 0) WorkflowTests.RenderInterfacePreview(args[uiIndex + 1]);
       if (args.Contains("--native-smoke")) {
+        var inventory = AgentInspection.ReadSoftware(config.SecurityAgents);
+        var agentServices = AgentInspection.ReadServices(config.SecurityAgents);
+        Console.WriteLine("Native security inventory: " + inventory.Apps.Count + " entries; " + inventory.Errors.Count + " unavailable reads; " + agentServices.Services.Count + " approved service matches.");
         Console.WriteLine("Native antivirus API status: " + NativeSecurityChecks.ReadAntivirus().Status);
         var firewall = (ProtectionCheck)typeof(ScannerForm).GetMethod("GetActiveFirewallInfo", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);
         Console.WriteLine("Native firewall API status: " + firewall.Status);

@@ -1,6 +1,6 @@
 # Web de APPTA
 
-Next.js + Tailwind CSS. Sitio estático con documentación y descarga de la aplicación para Windows.
+Next.js + Tailwind CSS para la interfaz, Supabase para las cuentas y un Cloudflare Worker para autorizar las descargas. La información es pública; el ZIP requiere una cuenta activa y la administración requiere el rol admin.
 
 ## Desarrollo
 
@@ -24,7 +24,7 @@ También puedes ejecutar directamente desde `website` con esta configuración al
 - Comando de despliegue: `npm run deploy` (también funciona `npx wrangler deploy`)
 - Node.js: 22 o superior (`NODE_VERSION=22`)
 
-El archivo `wrangler.jsonc` publica los archivos estáticos de `out`. No necesita un servidor ni el adaptador OpenNext. El nombre configurado es `endpoint-validation-tool`: Wrangler exige nombres en minúsculas. Comprueba que coincida con el nombre del Worker en Cloudflare (no solamente el nombre del repositorio). Si renombras el Worker, actualiza también `name`. Workers Builds instala las dependencias en el directorio raíz del proyecto antes de compilar.
+El archivo `wrangler.jsonc` publica `out` junto con el Worker de autorización. No necesita un servidor Next ni el adaptador OpenNext. El nombre configurado es `endpoint-validation-tool`: Wrangler exige nombres en minúsculas. Comprueba que coincida con el nombre del Worker en Cloudflare (no solamente el nombre del repositorio). Si renombras el Worker, actualiza también `name`. Workers Builds instala las dependencias en el directorio raíz del proyecto antes de compilar.
 
 El empaquetado necesita `website`, `Assets` y los fuentes de `Endpoint-Validation-Tool-main`, incluidos configuración, pruebas, herramientas y audios. Requiere Endpoint-Validation-Tool-main/EndpointReadinessScanner.exe. No subas node_modules, out, Evidence ni Logs.
 
@@ -36,16 +36,12 @@ Los cambios locales no llegan a Cloudflare hasta guardarlos en un commit y publi
 
 El error «Could not detect a directory containing static files» ocurre si se intenta desplegar desde el directorio equivocado sin configuración o si todavía no se ha generado `out`. Los comandos de compilación y despliegue son pasos separados en Workers Builds.
 
-## Cloudflare Pages (alternativa)
+## Protección de las descargas
 
-Conecta este repositorio y utiliza:
-
-- Directorio raíz: `website`
-- Comando de compilación: `npm run build`
-- Directorio de salida: `out`
-- Node.js: 22 o superior (`NODE_VERSION=22`)
-
-No necesita servidor Next.js ni credenciales de ServiceDesk.
+Ambas configuraciones Wrangler incluyen el binding `ASSETS` y `run_worker_first=true`.
+El Worker verifica la identidad y el rol activo antes de servir el ZIP o su SHA-256,
+incluso por rutas directas o codificadas. La guía y las páginas informativas son públicas.
+Publicar solamente `out` en Pages o un servidor estático omite esta protección.
 
 ## Identidad visual
 
@@ -73,7 +69,7 @@ La sección de descarga incluye un checklist de software adicional y un formular
 
 La web verifica el SHA-256 del ZIP estándar, lo abre en el navegador y genera un nuevo ZIP con `RequiredSoftware` ampliado. Conserva el ejecutable, la guía y todas las demás reglas. La versión de configuración incluye `-personalizado-` y un identificador de contenido para distinguirla en los reportes; también agrega `Software-personalizado.txt`. El formulario rechaza duplicados, nombres inválidos y versiones incompatibles con `System.Version` (entre 2 y 4 componentes numéricos). Permite hasta 40 aplicaciones adicionales.
 
-Los datos del formulario no se envían a un servidor ni se guardan para otros usuarios. El paquete personalizado no contiene instaladores y no actualiza copias existentes. Sigue siendo un sitio estático compatible con Cloudflare Workers. Sin JavaScript, se mantiene disponible el ZIP estándar.
+Los datos del formulario no se envían a un servidor ni se guardan para otros usuarios. El paquete personalizado no contiene instaladores y no actualiza copias existentes. La interfaz actual requiere JavaScript e iniciar sesión para descargar el ZIP estándar mediante el Worker.
 
 Verificación: `npm test` comprueba la descarga de Windows real y la función
 pausada de personalización con bytes simulados, sin utilizar ejecutables reales.
@@ -91,11 +87,11 @@ La versión visible procede del `BaselineVersion` de la carpeta de escritorio;
 describe su configuración y no certifica un ejecutable. El ZIP incluye esa
 configuración sin modificarla. Evidence y Logs nunca se incluyen en la descarga.
 
-Validación local: `npm run build` y `npm run typecheck`. Para previsualizar el resultado estático: `npx serve out`.
+Validación local: `npm run build` y `npm run typecheck`. Para verificar interfaz y descargas protegidas: `npm run preview` y abre `http://127.0.0.1:4179/`. Detén la vista previa antes de recompilar en Windows para liberar `out`. El servidor Next de desarrollo no ejecuta la API del Worker.
 
 Documentación: https://nextjs.org/docs/app/guides/static-exports y https://developers.cloudflare.com/pages/framework-guides/nextjs/deploy-a-static-nextjs-site/
 
-## Evaluación de la versión 1.6.7
+## Evaluación de la versión 1.6.8
 
 La aprobación de TI es opcional. El paquete incluye 11 aplicaciones base obligatorias;
 se retiraron SketchUp Viewer, Adobe AIR y Webex. `RequireCorporateStandard=false` permite
@@ -127,8 +123,8 @@ preguntas frecuentes animan su apertura. Los logos del pie tienen entrada escalo
 `components/PageMotion.tsx` observa la entrada en pantalla sin dependencias adicionales.
 Las entradas se reproducen una vez y los efectos ambientales se pausan fuera de pantalla.
 Se respeta `prefers-reduced-motion`, incluido cambiar esa preferencia durante la visita.
-El contenido y la descarga siguen accesibles sin JavaScript, sin IntersectionObserver
-y al navegar con teclado.
+El contenido informativo sigue accesible sin JavaScript o IntersectionObserver y al
+navegar con teclado. La descarga necesita JavaScript y una sesión activa.
 
 El fondo compartido (`components/SiteBackground.tsx`) añade luces azules y cian
 en movimiento y una cuadrícula desplazándose lentamente detrás de las secciones.
@@ -136,19 +132,28 @@ Usa gradientes CSS y transformaciones, sin canvas, imágenes ni librerías adici
 Es decorativo, no intercepta clics y se pausa al ocultar la pestaña. En móviles
 reduce la intensidad de la cuadrícula; con reducir movimiento queda estático.
 
-La descarga 1.6.7 requiere permisos administrativos efectivos al iniciar. El manifiesto
+La descarga 1.6.8 requiere permisos administrativos efectivos al iniciar. El manifiesto
 solicita UAC y el token se verifica antes de abrir la interfaz o escanear. Cualquier
 cuenta administradora, local o de dominio, puede usarla con el proceso elevado.
 La guía incluida explica el bloqueo de inicio si los permisos faltan o no se verifican.
 
-## Inicio de sesión con Auth0
+## Inicio de sesión con Supabase
 
-El layout integra el proveedor cliente del SDK oficial `@auth0/auth0-react`.
-`components/AuthAccount.tsx` añade iniciar sesión, cuenta y cerrar sesión a la cabecera.
-Los identificadores públicos y los orígenes permitidos están en `lib/auth-config.ts`.
-No hay contraseñas ni credenciales administrativas en el frontend. Los tokens usan
-caché en memoria. La sesión de la web no protege los archivos estáticos de descarga.
+La cabecera utiliza `components/SupabaseAccount.tsx` y el SDK `@supabase/supabase-js`.
+La URL y la clave publishable públicas están en `lib/supabase-config.ts`. El cliente
+se inicia en el navegador y conserva la sesión en memoria; recargar exige iniciar sesión
+otra vez. Las contraseñas y tokens no se registran ni se incluyen en la descarga.
+Consulta [Configuración de Supabase](../docs/SUPABASE-WEB.md) para el estado remoto,
+las verificaciones y el alcance del login, administración y escritorio.
 
-Consulta [Configuración de Auth0](../docs/AUTH0-WEB.md) para las URLs exactas de Cloudflare
-y desarrollo que debes guardar en Auth0. La administración de usuarios requiere
-una API protegida en Workers; el escritorio requiere una aplicación Native separada.
+El panel `/admin/` utiliza `components/AdminPanel.tsx` y la Edge Function
+`appta-user-admin` para administrar cuentas. El API verifica Supabase Auth y el rol
+activo en la base de datos en cada petición. Las credenciales privilegiadas permanecen
+en el entorno de la función. Las migraciones y el despliegue se documentan en
+`docs/SUPABASE-WEB.md`. El escritorio 1.6.8 también exige login con una cuenta activa
+y registra al operador en el PDF y las evidencias.
+
+La sesión se coordina mediante `SessionProvider.tsx`. El registro público está desactivado.
+El panel permite crear cuentas, asignar roles y activar/desactivar usuarios; el último
+administrador activo está protegido. Mi cuenta permite cambiar la contraseña propia.
+MFA está aplazado por decisión del propietario.

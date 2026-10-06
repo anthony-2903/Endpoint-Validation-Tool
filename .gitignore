@@ -4,3 +4,9 @@ Logs/
 # Never version signing private keys
 *.pfx
 *.p12
+
+# Keep administrative credentials out of source control
+.env
+.env.*
+!.env.example
+.wrangler/

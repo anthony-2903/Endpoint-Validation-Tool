@@ -1,9 +1,14 @@
 # Endpoint Validation Tool
 
-APPTA 1.6.7 es una aplicación Windows de consultas de preparación del equipo.
+APPTA 1.6.8 es una aplicación Windows de consultas de preparación del equipo.
+La web permite descargar a usuarios activos y administrar cuentas únicamente al rol admin.
+La información pública no requiere login; las descargas pasan por un Cloudflare Worker.
+Consulta [Acceso web y administración](docs/SUPABASE-WEB.md).
 El código principal está en `Endpoint-Validation-Tool-main/src/` y la web en `website/`.
 Esta versión evalúa las reglas configuradas; la aprobación de TI es opcional y no bloquea
 OK o APTO. El software base incluye 11 aplicaciones obligatorias.
+El escritorio 1.6.8 identifica al operador mediante Supabase antes de escanear y lo
+incluye en el PDF y las evidencias. Consulta [Login de escritorio](docs/LOGIN-ESCRITORIO-1.6.8.md).
 
 ```text
 Endpoint-Validation-Tool/
@@ -27,7 +32,7 @@ Endpoint-Validation-Tool/
 ```
 
 El ZIP web contiene el EXE, Baseline.json y README.txt de la carpeta de escritorio.
-La versión 1.6.7 exige un proceso con permisos de administrador: conserva UAC y verifica
+La versión 1.6.8 exige un proceso con permisos de administrador: conserva UAC y verifica
 el token antes de abrir el escáner. Admite cualquier cuenta administradora, local o de dominio.
 Si faltan permisos o no pueden verificarse, bloquea el inicio sin escanear ni crear evidencia.
 Los reportes se generan en `%LOCALAPPDATA%\EndpointReadinessScanner\Evidence`, con
@@ -52,14 +57,14 @@ La compilación del escritorio no ejecuta el escáner. Las pruebas utilizan dato
 Si se va a firmar una versión, el orden es definir baseline, compilar, verificar, firmar y
 empaquetar la web. No recompiles el EXE después de firmar.
 
-- [Acceso exclusivo con permisos de administrador en 1.6.7](docs/ACCESO-ADMINISTRADOR-1.6.7.md)
+- [Acceso exclusivo con permisos de administrador en 1.6.8](docs/ACCESO-ADMINISTRADOR-1.6.8.md)
 - [Requisitos opcionales y software base de 1.6.6](docs/REQUISITOS-OPCIONALES-1.6.6.md)
 - [Corrección histórica de Windows / KB y Windows Update en 1.6.1](docs/CORRECCIONES-WINDOWS-1.6.1.md)
 - [Correcciones y pendientes de 1.6.0](docs/CORRECCIONES-SEGURIDAD-1.6.0.md)
 - [Firma digital con herramientas gratuitas](docs/FIRMA-DIGITAL-GRATUITA.md)
 - [Arquitectura](docs/ARQUITECTURA.md)
 - [Web y despliegue](website/README.md)
-- [Inicio de sesión web con Auth0](docs/AUTH0-WEB.md)
+- [Inicio de sesión web con Supabase](docs/SUPABASE-WEB.md)
 
 Preparación de una versión en un solo comando (sin publicar):
 

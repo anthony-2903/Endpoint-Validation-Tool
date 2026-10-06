@@ -1,4 +1,18 @@
-ENDPOINT READINESS SCANNER v1.6.7
+ENDPOINT READINESS SCANNER v1.6.8
+
+IDENTIFICACIÓN DEL OPERADOR
+Después de la elevación de Windows, inicie sesión con el correo y contraseña de su
+cuenta APPTA (las mismas de la web). Se requiere Internet para verificar el acceso.
+Solo cuentas activas con rol admin o technician pueden abrir y usar el escáner.
+El acceso se verifica antes del escaneo, la revalidación y la generación de evidencia.
+Cerrar sesión cierra el programa; las contraseñas y tokens no se guardan en archivos.
+El PDF, Resultado.json, Resumen.txt y Auditoria.log incluyen el correo e ID del operador
+y el ID de la revisión. El PDF también muestra el nombre del perfil si está registrado,
+el rol al iniciar y la cuenta de Windows, que puede ser diferente de la cuenta APPTA.
+El nombre de perfil no constituye una verificación de identidad legal; correo y UUID
+identifican la cuenta autenticada. Si no hay nombre, indica Nombre no registrado.
+Una cuenta desactivada o un acceso que no puede verificarse impide continuar.
+No se cargan los resultados del equipo ni el PDF a Supabase; se conservan localmente.
 
 ESTADO: VALIDACIÓN SEGÚN LAS REGLAS CONFIGURADAS
 La aprobación de TI es opcional y no es un requisito para obtener OK o APTO.

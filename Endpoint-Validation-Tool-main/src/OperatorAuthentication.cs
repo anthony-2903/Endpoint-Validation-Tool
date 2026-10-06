@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+
+namespace EndpointReadinessScanner {
+  internal sealed class OperatorIdentity {
+    public string UserId { get; private set; }
+    public string Email { get; private set; }
+    public string Name { get; private set; }
+    public string Role { get; private set; }
+    public string VerifiedAtUtc { get; private set; }
+    internal OperatorIdentity(string id, string email, string name, string role) {
+      UserId = id; Email = email; Name = name; Role = role;
+      VerifiedAtUtc = DateTime.UtcNow.ToString("o");
+    }
+  }
+
+  internal interface IOperatorAuthTransport : IDisposable {
+    Task<string> Send(string path, string token, string body);
+  }
+
+  internal sealed class SupabaseAuthTransport : IOperatorAuthTransport {
+    // Public project configuration. No privileged keys or database credentials.
+    const string Origin = "https://fgfmmoagkvipodhenksb.supabase.co";
+    const string PublicKey = "sb_publishable_O0UvJXSNQCSP7g1yjCp4zA_cj5Hh76N";
+    readonly HttpClient client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
+    public async Task<string> Send(string path, string token, string body) {
+      using (var request = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, Origin + path)) {
+        request.Headers.Add("apikey", PublicKey);
+        if (token != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (body != null) request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+        using (var response = await client.SendAsync(request).ConfigureAwait(false)) {
+          if (!response.IsSuccessStatusCode) throw new InvalidOperationException("No se pudo autenticar o verificar el acceso. Revise sus credenciales, conexión y estado de la cuenta.");
+          return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        }
+      }
+    }
+    public void Dispose() { client.Dispose(); }
+  }
+
+  internal sealed class OperatorSession : IDisposable {
+    readonly IOperatorAuthTransport transport;
+    string accessToken, refreshToken;
+    DateTime expiresUtc;
+    internal OperatorIdentity Identity { get; private set; }
+    internal OperatorSession(IOperatorAuthTransport transport) { this.transport = transport; }
+    sealed class TokenReply { public string access_token { get; set; } public string refresh_token { get; set; } public int expires_in { get; set; } }
+    sealed class UserReply { public string id { get; set; } public string email { get; set; } public Dictionary<string, object> user_metadata { get; set; } }
+    sealed class RoleReply { public string role { get; set; } public bool active { get; set; } }
+    static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
+
+    void AcceptTokens(string response) {
+      var reply = Json.Deserialize<TokenReply>(response);
+      if (reply == null || string.IsNullOrEmpty(reply.access_token) || string.IsNullOrEmpty(reply.refresh_token) || reply.expires_in <= 0)
+        throw new InvalidOperationException("Respuesta de sesión inválida.");
+      accessToken = reply.access_token; refreshToken = reply.refresh_token;
+      expiresUtc = DateTime.UtcNow.AddSeconds(reply.expires_in);
+    }
+    internal async Task SignIn(string email, string password) {
+      try {
+        AcceptTokens(await transport.Send("/auth/v1/token?grant_type=password", null, Json.Serialize(new { email = email.Trim(), password })).ConfigureAwait(false));
+        await Verify().ConfigureAwait(false);
+      } catch { Clear(); throw new InvalidOperationException("No se pudo iniciar sesión. Verifique correo, contraseña, conexión y que su cuenta esté activa en APPTA."); }
+    }
+    internal async Task<OperatorIdentity> Verify() {
+      try {
+        if (string.IsNullOrEmpty(accessToken)) throw new InvalidOperationException();
+        if (DateTime.UtcNow.AddSeconds(60) >= expiresUtc)
+          AcceptTokens(await transport.Send("/auth/v1/token?grant_type=refresh_token", null, Json.Serialize(new { refresh_token = refreshToken })).ConfigureAwait(false));
+        var user = Json.Deserialize<UserReply>(await transport.Send("/auth/v1/user", accessToken, null).ConfigureAwait(false));
+        Guid id;
+        if (user == null || !Guid.TryParse(user.id, out id) || string.IsNullOrWhiteSpace(user.email)) throw new InvalidOperationException();
+        if (Identity != null && Identity.UserId != user.id) throw new InvalidOperationException();
+        var roles = Json.Deserialize<RoleReply[]>(await transport.Send("/rest/v1/appta_user_roles?user_id=eq." + id.ToString() + "&select=role,active", accessToken, null).ConfigureAwait(false));
+        if (roles == null || roles.Length != 1 || !roles[0].active || (roles[0].role != "admin" && roles[0].role != "technician")) throw new InvalidOperationException();
+        object name;
+        string displayName = user.user_metadata != null && (user.user_metadata.TryGetValue("full_name", out name) || user.user_metadata.TryGetValue("name", out name)) ? name as string : null;
+        Identity = new OperatorIdentity(user.id, user.email, string.IsNullOrWhiteSpace(displayName) ? "Nombre no registrado" : displayName, roles[0].role);
+        return Identity;
+      } catch { Clear(); throw new InvalidOperationException("No se pudo verificar el acceso del operador. Conéctese a Internet y reinicie el programa para iniciar sesión nuevamente."); }
+    }
+    internal async Task SignOut() {
+      string token = accessToken;
+      Clear();
+      if (token != null) { try { await transport.Send("/auth/v1/logout?scope=local", token, "{}").ConfigureAwait(false); } catch { } }
+    }
+    void Clear() { accessToken = null; refreshToken = null; Identity = null; expiresUtc = DateTime.MinValue; }
+    public void Dispose() { Clear(); transport.Dispose(); }
+  }
+}

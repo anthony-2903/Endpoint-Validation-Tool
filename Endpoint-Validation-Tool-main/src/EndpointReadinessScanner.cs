@@ -1,4 +1,4 @@
-// Endpoint Readiness Scanner v1.6.7. Native .NET Framework Windows Forms application.
+// Endpoint Readiness Scanner v1.6.8. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -212,7 +212,13 @@ namespace EndpointReadinessScanner {
       try {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        Application.Run(new ScannerForm());
+        System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
+        using (var session = new OperatorSession(new SupabaseAuthTransport())) {
+          using (var login = new OperatorLoginForm(session)) {
+            if (login.ShowDialog() != DialogResult.OK) return;
+          }
+          Application.Run(new ScannerForm(session));
+        }
       } catch (Exception ex) {
         try { File.AppendAllText(Path.Combine(EvidenceStore.DefaultRoot(), "Logs", "StartupErrors.log"), DateTime.Now.ToString("s") + " " + ex + Environment.NewLine); } catch { }
         MessageBox.Show("No se pudo iniciar Endpoint Readiness Scanner. Revise Logs\\StartupErrors.log.\r\n\r\n" + ex.Message, "Error de inicio", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -239,6 +245,10 @@ namespace EndpointReadinessScanner {
     private int selectedIndex = -1;
     private readonly List<ScanResult> results = new List<ScanResult>();
     private readonly ScanVoiceAnnouncer voice;
+    private OperatorSession operatorSession;
+    private OperatorIdentity scanOperator;
+    private string scanId;
+    private readonly Button logout = new Button();
 
     // Controles principales de la interfaz.
     private readonly HeaderPanel header = new HeaderPanel();
@@ -269,6 +279,13 @@ namespace EndpointReadinessScanner {
     private readonly Label deviceWindows = new Label();
     private readonly Label deviceDate = new Label();
     private int loadingFrame;
+
+    internal ScannerForm(OperatorSession session) : this() {
+      operatorSession = session;
+      if (session == null || session.Identity == null) throw new InvalidOperationException("Debe iniciar sesión antes de abrir el escáner.");
+      Text += " | " + session.Identity.Email;
+      progressText.Text = "Operador: " + session.Identity.Email + " · Listo para iniciar.";
+    }
 
     public ScannerForm() {
       voice = new ScanVoiceAnnouncer(message => Log("VOZ: " + message));
@@ -426,6 +443,16 @@ namespace EndpointReadinessScanner {
       progressText.ForeColor = Color.FromArgb(71, 85, 105);
       progressText.Text = "Sistema listo para iniciar la validación.";
       bottom.Controls.Add(progressText);
+      logout.Text = "Cerrar sesión";
+      logout.Size = new Size(116, 28);
+      logout.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+      logout.Click += async (s, e) => {
+        if (isScanning || operatorSession == null) return;
+        logout.Enabled = false;
+        await operatorSession.SignOut();
+        Close();
+      };
+      bottom.Controls.Add(logout);
 
       loadingBadge.AutoSize = true;
       loadingBadge.Font = new Font("Segoe UI", 8, FontStyle.Bold);
@@ -511,6 +538,7 @@ namespace EndpointReadinessScanner {
 
       bottom.Controls.Add(actions);
       bottom.Resize += (s, e) => {
+        logout.Location = new Point(bottom.ClientSize.Width - logout.Width - 20, 50);
         progressBar.Width = bottom.ClientSize.Width - 40;
         actions.Location = new Point(Math.Max(20, bottom.ClientSize.Width - actions.Width - 20), bottom.ClientSize.Height - actions.Height - 10);
       };
@@ -708,6 +736,8 @@ namespace EndpointReadinessScanner {
       UpdateActionButtons();
       SetLoading(true, "Iniciando proceso de escaneo y auditoría...", 0);
       try {
+        scanOperator = await VerifyOperator(false);
+        scanId = Guid.NewGuid().ToString();
         ScanWorkflow.EnsureIdle();
         evidenceFolder = null;
         results.Clear();
@@ -743,6 +773,7 @@ namespace EndpointReadinessScanner {
 
         completeScan = ScanWorkflow.IsComplete(results);
           SetFinal(ScanWorkflow.IsReady(results) ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA", ScanWorkflow.IsReady(results) ? Color.FromArgb(22, 101, 52) : Color.FromArgb(180, 35, 24));
+        await VerifyOperator(true);
         CreateEvidence();
         SetLoading(false, "Validación terminada. Evidencia generada automáticamente.", 100);
         voice.AnnounceResults(results);
@@ -750,7 +781,7 @@ namespace EndpointReadinessScanner {
         results.Add(Result("Baseline / inicialización", "NO EVALUADO", "Baseline.json válido", "", ex.Message, "Revise Baseline.json y vuelva a ejecutar."));
         Bind();
         SetFinal("NO APTO PARA ENTREGA", Color.Firebrick);
-        SetLoading(false, "Error de inicialización. Revise Logs\\Scanner.log.", 0);
+        SetLoading(false, ex.Message, 0);
         Log("ERROR: " + ex);
         voice.AnnounceIncompleteScan();
       } finally {
@@ -764,11 +795,12 @@ namespace EndpointReadinessScanner {
     }
 
     void UpdateActionButtons() {
-      scan.Enabled = !isScanning;
+      scan.Enabled = !isScanning && operatorSession != null && operatorSession.Identity != null;
+      logout.Enabled = !isScanning && operatorSession != null;
       copySummary.Enabled = !isScanning;
       evidence.Enabled = !isScanning && evidenceReady && Directory.Exists(evidenceFolder);
       openPdf.Enabled = !isScanning && evidenceReady && File.Exists(pdfPath);
-      revalidate.Enabled = !isScanning && completeScan && ScanWorkflow.IsComplete(results) && results.Any(r => r.Status != "OK");
+      revalidate.Enabled = !isScanning && operatorSession != null && operatorSession.Identity != null && completeScan && ScanWorkflow.IsComplete(results) && results.Any(r => r.Status != "OK");
     }
 
     async Task RunRevalidation() {
@@ -780,6 +812,7 @@ namespace EndpointReadinessScanner {
       SetLoading(true, "Preparando revalidación de controles pendientes...", 0);
       bool evaluated = false;
       try {
+        await VerifyOperator(true);
         ScanWorkflow.EnsureIdle();
         byte[] currentBytes = File.ReadAllBytes(Path.Combine(root, "Baseline.json"));
         SecurityPolicy.VerifyBaseline(currentBytes, SecurityPolicy.ApprovedBaselineHash());
@@ -801,6 +834,7 @@ namespace EndpointReadinessScanner {
         evidenceFolder = null;
         bool ready = ScanWorkflow.IsReady(results);
         SetFinal(ready ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA", ready ? Color.FromArgb(22, 101, 52) : Color.FromArgb(180, 35, 24));
+        await VerifyOperator(true);
         CreateEvidence();
         SetLoading(false, "Revalidación terminada. Reporte PDF y evidencia actualizados.", 100);
         voice.AnnounceResults(results);
@@ -1292,8 +1326,18 @@ namespace EndpointReadinessScanner {
       }
     }
 
+    async Task<OperatorIdentity> VerifyOperator(bool sameScan) {
+      if (operatorSession == null) throw new InvalidOperationException("Debe iniciar sesión para realizar una revisión.");
+      var identity = await operatorSession.Verify();
+      if (sameScan && (scanOperator == null || scanOperator.UserId != identity.UserId))
+        throw new InvalidOperationException("El operador no coincide con la revisión original. Inicie un escaneo completo.");
+      return identity;
+    }
+
     void CreateEvidence() {
       evidenceReady = false;
+      Guid parsedScanId;
+      if (scanOperator == null || !Guid.TryParse(scanId, out parsedScanId)) throw new InvalidOperationException("La evidencia requiere un operador identificado y un ID de revisión.");
       var now = DateTime.Now;
       string serial = Regex.Replace(device.Serial ?? "UNKNOWN", @"[^a-zA-Z0-9._-]", "_");
       if (evidenceFolder == null) evidenceFolder = EvidenceStore.NewRun(storageRoot, serial, now);
@@ -1301,12 +1345,12 @@ namespace EndpointReadinessScanner {
       foreach (string name in new[] { "Resultado.json", "Resumen.txt", "Auditoria.log", "Reporte.pdf", "Integrity.json" })
         EvidenceStore.RejectLinks(Path.Combine(evidenceFolder, name));
       string final = ScanWorkflow.IsReady(results) ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA";
-      var data = new { Scanner = new { Name = "Endpoint Readiness Scanner", Version, SHA256 = SecurityPolicy.Hash(File.ReadAllBytes(Application.ExecutablePath)) }, BaselineVersion = baseline.BaselineVersion, BaselineSHA256 = SecurityPolicy.ApprovedBaselineHash(), BaselineTrust = "EmbeddedReleasePin", Device = device, Execution = new { ExecutedBy = Environment.UserDomainName + "\\" + Environment.UserName, Date = started.ToString("yyyy-MM-dd"), Time = started.ToString("HH:mm:ss"), LastCompleted = now.ToString("s"), Revalidations = revalidations }, Results = results, FinalResult = final };
+      var data = new { ScanId = scanId, Operator = scanOperator, Scanner = new { Name = "Endpoint Readiness Scanner", Version, SHA256 = SecurityPolicy.Hash(File.ReadAllBytes(Application.ExecutablePath)) }, BaselineVersion = baseline.BaselineVersion, BaselineSHA256 = SecurityPolicy.ApprovedBaselineHash(), BaselineTrust = "EmbeddedReleasePin", Device = device, Execution = new { ExecutedBy = Environment.UserDomainName + "\\" + Environment.UserName, Date = started.ToString("yyyy-MM-dd"), Time = started.ToString("HH:mm:ss"), LastCompleted = now.ToString("o"), Revalidations = revalidations }, Results = results, FinalResult = final };
       File.WriteAllText(Path.Combine(evidenceFolder, "Resultado.json"), new JavaScriptSerializer().Serialize(data), Encoding.UTF8);
-      File.WriteAllLines(Path.Combine(evidenceFolder, "Resumen.txt"), new[] { "Endpoint Readiness Scanner " + Version, "Equipo: " + device.Hostname, "Marca: " + device.Manufacturer, "Modelo: " + device.Model, "Tipo: " + device.SystemType, "Serial: " + device.Serial, "Usuario: " + device.User, "Fecha Validación: " + device.ValidationDate, "Resultado: " + final, "" }.Concat(results.Select(r => "[" + r.Status + "] " + r.Name + " - " + r.Problem)), Encoding.UTF8);
-      File.WriteAllText(Path.Combine(evidenceFolder, "Auditoria.log"), "Inicio: " + started.ToString("s") + "\r\nFin: " + DateTime.Now.ToString("s") + "\r\nResultado: " + final, Encoding.UTF8);
+      File.WriteAllLines(Path.Combine(evidenceFolder, "Resumen.txt"), new[] { "Endpoint Readiness Scanner " + Version, "Equipo: " + device.Hostname, "Marca: " + device.Manufacturer, "Modelo: " + device.Model, "Tipo: " + device.SystemType, "Serial: " + device.Serial, "Cuenta de Windows: " + device.User, "Operador APPTA: " + scanOperator.Name + " <" + scanOperator.Email + ">", "ID operador: " + scanOperator.UserId, "ID revisión: " + scanId, "Fecha Validación: " + device.ValidationDate, "Resultado: " + final, "" }.Concat(results.Select(r => "[" + r.Status + "] " + r.Name + " - " + r.Problem)), Encoding.UTF8);
+      File.WriteAllText(Path.Combine(evidenceFolder, "Auditoria.log"), "ID revisión: " + scanId + "\r\nOperador APPTA: " + scanOperator.Email + "\r\nID operador: " + scanOperator.UserId + "\r\nInicio: " + started.ToString("o") + "\r\nFin: " + DateTime.Now.ToString("s") + "\r\nResultado: " + final, Encoding.UTF8);
       pdfPath = Path.Combine(evidenceFolder, "Reporte.pdf");
-      PdfReportWriter.Save(pdfPath, device, results, Version, baseline.BaselineVersion, started, now, revalidations);
+      PdfReportWriter.Save(pdfPath, device, results, Version, baseline.BaselineVersion, started, now, revalidations, scanOperator, scanId);
       EvidenceStore.Seal(evidenceFolder, Application.ExecutablePath, SecurityPolicy.ApprovedBaselineHash(), baseline.BaselineVersion);
       evidenceReady = true;
       Log("Evidence created: " + evidenceFolder);

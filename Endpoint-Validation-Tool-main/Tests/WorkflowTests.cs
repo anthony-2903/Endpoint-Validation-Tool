@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Linq;
 using System.Reflection;
 using System.Drawing;
@@ -66,12 +67,18 @@ static class WorkflowTests {
     string folder = Path.Combine(Path.GetTempPath(), "EndpointEvidenceTest_" + Guid.NewGuid().ToString("N"));
     try {
       using (var form = new ScannerForm()) {
+        bool identityRequired = false;
+        try { Call(form, "CreateEvidence"); } catch (TargetInvocationException e) { identityRequired = e.InnerException is InvalidOperationException; }
+        Assert(identityRequired && Field(form, "evidenceFolder") == null, "Evidence without operator identity is rejected before creating files");
+        Set(form, "scanOperator", OperatorAuthTests.SampleIdentity());
+        Set(form, "scanId", "33333333-3333-4333-8333-333333333333");
         Set(form, "storageRoot", folder);
         Set(form, "device", new Device { Hostname = "EQUIPO-PRUEBA", Serial = "DEMO-001", Build = "26100" });
         Set(form, "baseline", new Baseline { BaselineVersion = SecurityPolicy.Version });
         Set(form, "started", new DateTime(2026,9,30,10,15,0));
         var results = (List<ScanResult>)Field(form, "results"); results.AddRange(Sample());
         Call(form, "UpdateActionButtons");
+        Assert(!((Button)Field(form, "scan")).Enabled, "Scanner cannot start without an authenticated operator session");
         Assert(!((Button)Field(form, "revalidate")).Enabled && !((Button)Field(form, "openPdf")).Enabled, "New session has no valid evidence");
         Set(form, "completeScan", true); Call(form, "CreateEvidence"); Call(form, "UpdateActionButtons");
         string first = (string)Field(form, "evidenceFolder"); string pdf = Path.Combine(first, "Reporte.pdf");
@@ -88,6 +95,10 @@ static class WorkflowTests {
         Assert(File.ReadAllText(Path.Combine(first, "Resultado.json")) == originalJson && File.ReadAllText(Path.Combine(first, "Documento-del-usuario.txt")) == "DO NOT DELETE", "Earlier reports and user files remain unchanged");
         var json = new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(second, "Resultado.json")));
         Assert((string)json["FinalResult"] == "APTO PARA ENTREGA" && ((string)json["BaselineSHA256"]).Length == 64, "Reports include verdict and approved baseline identity");
+        var reviewer = (Dictionary<string,object>)json["Operator"];
+        Assert((string)reviewer["Email"] == "operador@example.test" && (string)json["ScanId"] == "33333333-3333-4333-8333-333333333333", "Evidence binds authenticated operator to the scan ID");
+        string pdfContent = Encoding.GetEncoding(1252).GetString(File.ReadAllBytes(Path.Combine(second, "Reporte.pdf")));
+        Assert(pdfContent.Contains("operador@example.test") && pdfContent.Contains("33333333-3333-4333-8333-333333333333") && !pdfContent.Contains("private-access-token"), "PDF identifies reviewer and scan without authentication tokens");
         var integrity = new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(second, "Integrity.json")));
         var hashes = (Dictionary<string,object>)integrity["Files"];
         Assert((string)hashes["Reporte.pdf"] == SecurityPolicy.Hash(File.ReadAllBytes(Path.Combine(second, "Reporte.pdf"))), "Manifest matches the PDF bytes");
@@ -111,15 +122,16 @@ static class WorkflowTests {
     Directory.CreateDirectory(Path.GetDirectoryName(path));
     var d = PreviewDevice();
     var results = Sample();
-    PdfReportWriter.Save(path, d, results, "1.5.1", "1.5.1", new DateTime(2026,9,30,10,15,0), new DateTime(2026,9,30,10,30,0), 1);
+    PdfReportWriter.Save(path, d, results, SecurityPolicy.Version, SecurityPolicy.Version, new DateTime(2026,9,30,10,15,0), new DateTime(2026,9,30,10,30,0), 1, OperatorAuthTests.SampleIdentity(), "33333333-3333-4333-8333-333333333333");
     results[3].Detected = string.Join("\n", Enumerable.Range(1, 110).Select(i => "Aplicación " + i + ": versión verificada; detección e información técnica de prueba."));
     results[3].Action = new string('W', 600) + " FIN-DETALLE-LARGO";
-    PdfReportWriter.Save(Path.Combine(Path.GetDirectoryName(path), "Reporte-largo.pdf"), d, results, "1.5.1", "1.5.1", DateTime.Now, DateTime.Now, 1);
+    PdfReportWriter.Save(Path.Combine(Path.GetDirectoryName(path), "Reporte-largo.pdf"), d, results, SecurityPolicy.Version, SecurityPolicy.Version, DateTime.Now, DateTime.Now, 1, OperatorAuthTests.SampleIdentity(), "33333333-3333-4333-8333-333333333333");
     Console.WriteLine("PDF preview: " + path);
     RenderInterfacePreview(Path.GetDirectoryName(path));
   }
   internal static void RenderInterfacePreview(string folder) {
     Directory.CreateDirectory(folder);
+    OperatorAuthTests.Preview(folder);
     using (var form = new PreviewForm()) {
       form.ShowInTaskbar = false;
       form.StartPosition = FormStartPosition.Manual;

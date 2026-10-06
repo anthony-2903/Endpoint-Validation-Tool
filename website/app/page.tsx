@@ -3,7 +3,7 @@ import release from "./release.json";
 import DownloadSection from "../components/DownloadSection";
 import PageMotion from "../components/PageMotion";
 import SiteBackground from "../components/SiteBackground";
-import AuthAccount from "../components/AuthAccount";
+import SupabaseAccount from "../components/SupabaseAccount";
 
 const controls = [
   [Users, "Administradores locales", "Inventaría los miembros del grupo y los compara si existe una lista configurada."],
@@ -32,7 +32,7 @@ export default function Home() {
     <header className="site-header sticky top-0 z-30 border-b border-line backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4 lg:px-10">
         <a href="#" aria-label="APPTA, inicio" className="flex items-center gap-4"><img src="/brand/icon-Appta.png" alt="" width={277} height={279} className="h-11 w-11 object-contain"/><span className="hidden border-l border-line pl-4 text-xs text-muted sm:block">Escáner de seguridad</span></a>
-        <AuthAccount/>
+        <SupabaseAccount/>
         <nav aria-label="Navegación principal" className="order-3 grid w-full grid-cols-3 items-center gap-2 text-center text-xs font-medium sm:order-none sm:ml-auto sm:flex sm:w-auto sm:gap-7 sm:text-sm"><a className="flex min-h-11 items-center justify-center whitespace-nowrap hover:text-navy" href="#controles">Controles</a><a className="flex min-h-11 items-center justify-center whitespace-nowrap hover:text-navy" href="#documentacion">Guía de uso</a><a href="#descarga" className="flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-sm bg-[#edf2fa] px-2 py-2 sm:px-4 text-[#122b50] hover:bg-[#d0dff5]">Descargas <span aria-hidden="true">↗</span></a></nav>
       </div>
     </header>

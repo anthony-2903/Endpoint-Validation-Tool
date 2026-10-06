@@ -23,15 +23,17 @@ namespace EndpointReadinessScanner {
     PdfReportWriter(string hostname) { this.hostname = Clean(hostname); graphics = Graphics.FromImage(measurement); }
 
     internal static void Save(string path, Device device, IList<ScanResult> results, string scannerVersion,
-      string baselineVersion, DateTime started, DateTime completed, int revalidations) {
+      string baselineVersion, DateTime started, DateTime completed, int revalidations, OperatorIdentity operatorIdentity, string scanId) {
       if (device == null || !ScanWorkflow.IsComplete(results)) throw new ArgumentException("El PDF requiere un equipo y los siete controles evaluados.");
+      Guid id;
+      if (operatorIdentity == null || !Guid.TryParse(scanId, out id)) throw new ArgumentException("El PDF requiere un operador identificado y un ID de revisión.");
       using (var report = new PdfReportWriter(device.Hostname)) {
-        report.Build(device, results, scannerVersion, baselineVersion, started, completed, revalidations);
+        report.Build(device, results, scannerVersion, baselineVersion, started, completed, revalidations, operatorIdentity, scanId);
         File.WriteAllBytes(path, report.Serialize());
       }
     }
 
-    void Build(Device d, IList<ScanResult> results, string version, string baseline, DateTime started, DateTime completed, int revalidations) {
+    void Build(Device d, IList<ScanResult> results, string version, string baseline, DateTime started, DateTime completed, int revalidations, OperatorIdentity operatorIdentity, string scanId) {
       NewPage(true);
       Text(Margin, 30, "Validación de entrega", 21, true, Color.White);
       Text(Margin, 62, "Endpoint Readiness Scanner · v" + version, 10, false, Color.FromArgb(203, 213, 225));
@@ -42,10 +44,14 @@ namespace EndpointReadinessScanner {
       Text(Margin, y, results.Count(r => r.Status == "OK") + " de " + results.Count + " controles completos · Baseline " + Clean(baseline), 10, false, Muted); y += 32;
       InfoPair("EQUIPO", d.Hostname, "NÚMERO DE SERIE", d.Serial);
       InfoPair("FABRICANTE / MODELO", Join(d.Manufacturer, d.Model), "TIPO DE EQUIPO", d.SystemType);
-      InfoPair("EJECUTADO POR", d.User, "DOMINIO", d.Domain);
+      InfoPair("CUENTA DE WINDOWS", d.User, "DOMINIO", d.Domain);
       InfoPair("SISTEMA OPERATIVO", Join(d.Windows, d.Version), "BUILD / UBR", (d.Build ?? "") + "." + d.UBR);
       InfoPair("ESCANEO INICIAL", started.ToString("dd/MM/yyyy HH:mm:ss"), "ÚLTIMA VALIDACIÓN", completed.ToString("dd/MM/yyyy HH:mm:ss"));
+      InfoPair("OPERADOR APPTA (PERFIL)", operatorIdentity.Name, "CORREO DE LA CUENTA", operatorIdentity.Email);
+      InfoPair("ID DEL OPERADOR / ROL", operatorIdentity.UserId + " / " + operatorIdentity.Role, "ID DE LA REVISIÓN", scanId);
+      InfoPair("ACCESO VERIFICADO (UTC)", operatorIdentity.VerifiedAtUtc, "ZONA HORARIA DEL EQUIPO", TimeZoneInfo.Local.Id);
       Text(Margin, y + 3, "Revalidaciones realizadas: " + revalidations + ". Se repiten todos los controles antes del APTO final.", 8, false, Muted); y += 29;
+      Ensure(60 + results.Sum(r => Math.Max(31, Wrap(r.Name, 9, false, 247).Count * 12 + 14)));
       SummaryHeader(false);
       foreach (var r in results) {
         var name = Wrap(r.Name, 9, false, 247);
@@ -82,7 +88,7 @@ namespace EndpointReadinessScanner {
       for (int i = 0; i < pages.Count; i++) {
         page = pages[i];
         Line(Margin, 798, Width - Margin, Color.FromArgb(226, 232, 240));
-        Text(Margin, 810, Fit("Endpoint Readiness Scanner | " + hostname, 7.5f, 410), 7.5f, false, Muted);
+        Text(Margin, 810, Fit("APPTA | ID " + scanId + " | " + hostname, 7.5f, 410), 7.5f, false, Muted);
         Text(477, 810, "Página " + (i + 1) + " de " + pages.Count, 7.5f, false, Muted);
       }
     }

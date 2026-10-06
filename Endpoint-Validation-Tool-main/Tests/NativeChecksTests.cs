@@ -71,7 +71,9 @@ static class NativeChecksTests {
       total += ScanVoiceTests.Run();
       total += SecurityTests.Run();
       total += WorkflowTests.Run();
+      total += OperatorAuthTests.Run();
       Console.WriteLine("Passed " + total + " regression tests.");
+      if (args.Contains("--auth-live")) OperatorAuthTests.Live();
       int previewIndex = Array.IndexOf(args, "--voice-preview");
       if (previewIndex >= 0) ScanVoiceTests.RenderPreview(args[previewIndex + 1]);
       int pdfIndex = Array.IndexOf(args, "--pdf-preview");

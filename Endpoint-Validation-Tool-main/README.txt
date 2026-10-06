@@ -1,4 +1,15 @@
-ENDPOINT READINESS SCANNER v1.6.10
+ENDPOINT READINESS SCANNER v1.6.11
+
+NOVEDADES DE CONSULTA
+Wi-Fi utiliza primero GetConnectedSsid y la seguridad de la misma interfaz mediante
+NetworkInformation, evitando consultar BSSID. Si Windows deniega ambas consultas,
+no se aprueba la red: aparece NO EVALUADO y el botón Revisar permisos de ubicación.
+Ese botón solo abre Configuración; no modifica permisos ni políticas del equipo.
+Windows Update muestra todas las pendientes: título, KB disponible y descarga conocida.
+La consulta sigue usando el catálogo/fuente configurados, sin instalar ni descargar.
+Intel EMA puede detectarse por su servicio y el ejecutable EmaAgent.exe registrado.
+Se lee la versión del archivo instalado; no se asume que New Service del instalador
+sea la versión del agente que está ejecutándose. No se ejecuta el instalador.
 
 DETECCIÓN DE SEGURIDAD Y RED
 Cortex XDR consulta cyserver y la variante histórica CyveraService. Endpoint Central

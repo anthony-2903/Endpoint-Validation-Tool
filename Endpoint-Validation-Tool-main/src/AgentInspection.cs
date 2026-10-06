@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.ServiceProcess;
+using System.Diagnostics;
+using System.IO;
+using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
 namespace EndpointReadinessScanner {
@@ -19,6 +22,54 @@ namespace EndpointReadinessScanner {
     internal string Error;
   }
   internal static class AgentInspection {
+    internal static string InstalledExecutablePath(string imagePath, IList<string> approvedNames) {
+      if (string.IsNullOrWhiteSpace(imagePath) || approvedNames == null) return null;
+      var value = Environment.ExpandEnvironmentVariables(imagePath.Trim());
+      string path;
+      if (value.StartsWith("\"")) {
+        int close = value.IndexOf('"', 1);
+        if (close < 0) return null;
+        path = value.Substring(1, close - 1);
+      } else {
+        var match = Regex.Match(value, @"^(.+?\.exe)(?:\s|$)", RegexOptions.IgnoreCase);
+        if (!match.Success) return null;
+        path = match.Groups[1].Value;
+      }
+      if (!Regex.IsMatch(path, @"^[A-Za-z]:\\") || !approvedNames.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)) return null;
+      return Path.GetFullPath(path);
+    }
+    internal static string VersionFromFile(string fileVersion, string productVersion) {
+      foreach (var value in new[] { fileVersion, productVersion }) {
+        var match = Regex.Match(value ?? "", @"^\s*[vV]?(\d+(?:\.\d+){1,3})(?:\s|$)");
+        Version version;
+        if (match.Success && Version.TryParse(match.Groups[1].Value, out version)) return match.Groups[1].Value;
+      }
+      return "";
+    }
+    internal static void AddServiceInstallations(SoftwareInventory inventory, ServiceInventory services, IList<Rule> rules) {
+      foreach (var rule in rules.Where(rule => rule.ServiceExecutableNames != null && rule.ServiceExecutableNames.Count > 0)) {
+        foreach (var service in services.Services.Where(service => MatchesService(rule, service)).OrderByDescending(service => service.State == "Running")) {
+          try {
+            using (var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + service.Name)) {
+              if (key == null) continue;
+              var path = InstalledExecutablePath(key.GetValue("ImagePath") as string, rule.ServiceExecutableNames);
+              if (path == null || !File.Exists(path)) continue;
+              EvidenceStore.RejectLinks(path);
+              var info = FileVersionInfo.GetVersionInfo(path);
+              var app = new SoftwareInfo { DisplayName = rule.Name, DisplayVersion = VersionFromFile(info.FileVersion, info.ProductVersion), InstallLocation = Path.GetDirectoryName(path) };
+              inventory.Apps.Add(app);
+              inventory.Sources[app] = "Servicio/" + service.Name + "/" + path + " (versión del ejecutable instalado)";
+              break;
+            }
+          } catch { inventory.Errors.Add(rule.Name + ": no se pudo leer la versión del ejecutable del servicio."); }
+        }
+      }
+    }
+    internal static SoftwareInfo FindAgentSoftware(SoftwareInventory inventory, Rule rule) {
+      return inventory.Apps.Where(app => MatchesSoftware(app, rule))
+        .OrderByDescending(app => inventory.Sources.ContainsKey(app) && inventory.Sources[app].StartsWith("Servicio/", StringComparison.Ordinal))
+        .ThenByDescending(app => { Version version; return Version.TryParse(app.DisplayVersion, out version) ? version : new Version(0, 0); }).FirstOrDefault();
+    }
     internal static IEnumerable<string> Names(Rule rule) {
       return new[] { rule.ServiceName }.Concat(rule.ServiceNames ?? new List<string>()).Where(name => !string.IsNullOrWhiteSpace(name));
     }

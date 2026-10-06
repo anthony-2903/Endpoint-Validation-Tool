@@ -7,6 +7,7 @@ namespace EndpointReadinessScanner {
   // Delegate opening local files to the existing, unelevated desktop shell.
   // Never fall back to launching a reader or Explorer from the elevated scanner.
   internal static class DesktopLauncher {
+    internal const string LocationSettingsUri = "ms-settings:privacy-location";
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("user32.dll", ExactSpelling = true)]
     static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
@@ -42,6 +43,10 @@ namespace EndpointReadinessScanner {
     }
     internal static void Open(string target) {
       ValidateTarget(target);
+      LaunchThroughDesktop(Path.GetFullPath(target));
+    }
+    internal static void OpenLocationSettings() { LaunchThroughDesktop(LocationSettingsUri); }
+    static void LaunchThroughDesktop(string target) {
       object shell = null, windows = null, browser = null, document = null, application = null;
       try {
         shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
@@ -52,9 +57,9 @@ namespace EndpointReadinessScanner {
         VerifyDesktop(window);
         document = ((dynamic)browser).Document;
         application = ((dynamic)document).Application;
-        ((dynamic)application).ShellExecute(Path.GetFullPath(target), "", "", "open", 1);
+        ((dynamic)application).ShellExecute(target, "", "", "open", 1);
       } catch (Exception e) {
-        throw new InvalidOperationException("No se pudo abrir la evidencia mediante el escritorio sin elevación. Abra manualmente: " + Path.GetFullPath(target), e);
+        throw new InvalidOperationException("No se pudo abrir mediante el escritorio sin elevación. Abra manualmente: " + target, e);
       } finally {
         foreach (object value in new[] { application, document, browser, windows, shell })
           if (value != null && Marshal.IsComObject(value)) Marshal.ReleaseComObject(value);

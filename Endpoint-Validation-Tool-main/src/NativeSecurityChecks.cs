@@ -14,6 +14,10 @@ namespace EndpointReadinessScanner {
 
   internal sealed class WifiConnection {
     internal string Name;
+    internal Guid InterfaceId;
+    internal string Source;
+    internal int ErrorCode;
+    internal bool SecurityKnown = true, OneXKnown = true;
     internal bool Connected;
     internal byte[] Ssid;
     internal string Error;
@@ -73,10 +77,11 @@ namespace EndpointReadinessScanner {
       var expected = acceptedSsids.Select(Encoding.UTF8.GetBytes).ToList();
       var details = connections.Select(c => "Interfaz: " + c.Name + " | Estado: " +
         (c.Error != null ? "NO EVALUADO (" + c.Error + ")" : c.Connected ? "Conectado" : "No conectado") +
-        " | SSID: " + (c.Connected && c.Ssid != null ? Encoding.UTF8.GetString(c.Ssid) : "No disponible") + " | Seguridad: " + c.SecurityEnabled + " | 802.1X: " + c.OneXEnabled + " | Perfil: " + c.ProfileName).ToList();
+        " | SSID: " + (c.Connected && c.Ssid != null ? Encoding.UTF8.GetString(c.Ssid) : "No disponible") + " | Seguridad: " + (c.Error == null && c.SecurityKnown ? c.SecurityEnabled.ToString() : "No disponible") + " | 802.1X: " + (c.Error == null && c.OneXKnown ? c.OneXEnabled.ToString() : "No disponible") + " | Perfil: " + c.ProfileName + " | Fuente: " + (c.Source ?? "API WLAN")).ToList();
       string detected = details.Count == 0 ? "No se detectaron interfaces Wi-Fi." : string.Join("\r\n", details);
-      bool match = connections.Any(c => c.Error == null && c.Connected && c.Ssid != null && expected.Any(ssid => c.Ssid.SequenceEqual(ssid)) && (!requireSecurity || c.SecurityEnabled) && (!requireOneX || c.OneXEnabled) && (string.IsNullOrWhiteSpace(profileName) || string.Equals(c.ProfileName, profileName, StringComparison.Ordinal)));
-      return new ProtectionCheck(match ? "OK" : connections.Any(c => c.Error != null) ? "NO EVALUADO" : "FALLA", detected);
+      bool match = connections.Any(c => c.Error == null && c.Connected && c.Ssid != null && expected.Any(ssid => c.Ssid.SequenceEqual(ssid)) && (!requireSecurity || (c.SecurityKnown && c.SecurityEnabled)) && (!requireOneX || (c.OneXKnown && c.OneXEnabled)) && (string.IsNullOrWhiteSpace(profileName) || string.Equals(c.ProfileName, profileName, StringComparison.Ordinal)));
+      bool unknown = connections.Any(c => c.Error != null || (c.Connected && c.Ssid != null && expected.Any(ssid => c.Ssid.SequenceEqual(ssid)) && ((requireSecurity && !c.SecurityKnown) || (requireOneX && !c.OneXKnown))));
+      return new ProtectionCheck(match ? "OK" : unknown ? "NO EVALUADO" : "FALLA", detected);
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -124,7 +129,7 @@ namespace EndpointReadinessScanner {
 
     static void Verify(uint error) { if (error != 0) throw new Win32Exception((int)error); }
 
-    internal static List<WifiConnection> ReadWifi() {
+    internal static List<WifiConnection> ReadWifi(bool requireNativeProfile = false) {
       IntPtr handle = IntPtr.Zero, interfaces = IntPtr.Zero;
       try {
         uint version;
@@ -133,10 +138,17 @@ namespace EndpointReadinessScanner {
         int count = Marshal.ReadInt32(interfaces);
         int interfaceSize = Marshal.SizeOf(typeof(WlanInterface));
         var result = new List<WifiConnection>();
+        var profiles = new List<WifiConnection>();
+        try { profiles = WifiProfileReader.Read(); } catch { }
         for (int i = 0; i < count; i++) {
           var info = (WlanInterface)Marshal.PtrToStructure(IntPtr.Add(interfaces, 8 + i * interfaceSize), typeof(WlanInterface));
-          var connection = new WifiConnection { Name = info.Description, Connected = false };
+          var connection = new WifiConnection { Name = info.Description, InterfaceId = info.Id, Connected = info.State == 1,
+            Source = "API WLAN", SecurityKnown = false, OneXKnown = false };
           if (info.State == 1) { // wlan_interface_state_connected
+            var supported = WifiProfileReader.Match(info.Id, profiles);
+            if (!requireNativeProfile && supported != null && supported.SecurityKnown && supported.OneXKnown) {
+              supported.Name = info.Description; result.Add(supported); continue;
+            }
             IntPtr data = IntPtr.Zero;
             try {
               uint size; int type;
@@ -146,9 +158,14 @@ namespace EndpointReadinessScanner {
               if (attributes.Association.Ssid.Length > 32) throw new InvalidOperationException("SSID WLAN inválido.");
               connection.Connected = attributes.State == 1;
               connection.SecurityEnabled = attributes.SecurityEnabled != 0; connection.OneXEnabled = attributes.OneXEnabled != 0;
+              connection.SecurityKnown = true; connection.OneXKnown = true;
               connection.ProfileName = attributes.ProfileName; connection.AuthAlgorithm = attributes.AuthAlgorithm; connection.CipherAlgorithm = attributes.CipherAlgorithm;
               connection.Ssid = attributes.Association.Ssid.Bytes.Take((int)attributes.Association.Ssid.Length).ToArray();
-            } catch (Exception e) { connection.Error = e.Message; }
+            } catch (Exception e) {
+              var native = e as Win32Exception;
+              connection.ErrorCode = native == null ? 0 : native.NativeErrorCode;
+              connection.Error = connection.ErrorCode == 5 ? "Acceso denegado (5): Windows puede exigir permisos de ubicación para consultar esta conexión Wi-Fi." : e.Message;
+            }
             finally { if (data != IntPtr.Zero) WlanFreeMemory(data); }
           }
           result.Add(connection);

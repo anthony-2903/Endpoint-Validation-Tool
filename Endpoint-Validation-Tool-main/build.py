@@ -14,6 +14,7 @@ parser.add_argument('--pdf-preview', type=Path)
 parser.add_argument('--ui-preview', type=Path, help='Render the interface with sample data, without scanning the computer')
 parser.add_argument('--test', action='store_true')
 parser.add_argument('--native-smoke', action='store_true')
+parser.add_argument('--updates-smoke', action='store_true', help='Read the local Windows Update catalog without installing or downloading updates')
 parser.add_argument('--auth-live', action='store_true', help='Verify desktop authentication with process environment credentials; no scan')
 parser.add_argument('--voice-preview', type=Path, help='Render a sample announcement to a WAV file, without playing audio')
 parser.add_argument('--output', type=Path, help='Build the executable at a different path when the current scanner is open')
@@ -29,7 +30,7 @@ speech_candidates = list((framework / 'assembly' / 'GAC_MSIL' / 'System.Speech')
 if not speech_candidates:
     raise RuntimeError('System.Speech.dll from .NET Framework 4.x is required to compile the application.')
 common += ['/r:' + str(speech_candidates[0])]
-sources = [str(SOURCE_DIR / name) for name in ['EndpointReadinessScanner.cs', 'NativeSecurityChecks.cs', 'AgentInspection.cs', 'ControlDetailsView.cs', 'ScanVoiceAnnouncer.cs', 'RecordedVoicePack.cs', 'ScanWorkflow.cs', 'PdfReportWriter.cs', 'PdfReportOpener.cs', 'SecurityPolicy.cs', 'EvidenceStore.cs', 'DesktopLauncher.cs', 'StartupAccess.cs', 'OperatorAuthentication.cs', 'OperatorLoginForm.cs', 'AssemblyInfo.cs']]
+sources = [str(SOURCE_DIR / name) for name in ['EndpointReadinessScanner.cs', 'NativeSecurityChecks.cs', 'WifiProfileReader.cs', 'WindowsUpdateDetails.cs', 'AgentInspection.cs', 'ControlDetailsView.cs', 'ScanVoiceAnnouncer.cs', 'RecordedVoicePack.cs', 'ScanWorkflow.cs', 'PdfReportWriter.cs', 'PdfReportOpener.cs', 'SecurityPolicy.cs', 'EvidenceStore.cs', 'DesktopLauncher.cs', 'StartupAccess.cs', 'OperatorAuthentication.cs', 'OperatorLoginForm.cs', 'AssemblyInfo.cs']]
 common.append('/resource:' + str(ROOT / 'Baseline.json') + ',EndpointReadinessScanner.ApprovedBaseline.json')
 icon_path = ROOT / 'Resources' / 'APPTA.ico'
 if not icon_path.is_file():
@@ -49,14 +50,16 @@ for key, clip in manifest['clips'].items():
     if hashlib.sha256(path.read_bytes()).hexdigest() != clip['sha256']:
         raise RuntimeError('Voice recording hash mismatch: ' + key)
     common.append('/resource:' + str(path) + ',EndpointReadinessScanner.Voice.' + key + '.wav')
-if args.test or args.native_smoke or args.auth_live or args.voice_preview or args.pdf_preview or args.ui_preview:
+if args.test or args.native_smoke or args.updates_smoke or args.auth_live or args.voice_preview or args.pdf_preview or args.ui_preview:
     with tempfile.TemporaryDirectory(prefix='EndpointScannerTests_') as folder:
         output = Path(folder) / 'Tests.exe'
         subprocess.run(common + ['/target:exe', '/main:NativeChecksTests', '/out:' + str(output)]
-                       + sources + [str(ROOT / 'Tests' / name) for name in ['NativeChecksTests.cs', 'ScanVoiceTests.cs', 'WorkflowTests.cs', 'SecurityTests.cs', 'OperatorAuthTests.cs', 'AgentInspectionTests.cs']], cwd=ROOT, check=True)
+                       + sources + [str(ROOT / 'Tests' / name) for name in ['NativeChecksTests.cs', 'ScanVoiceTests.cs', 'WorkflowTests.cs', 'SecurityTests.cs', 'OperatorAuthTests.cs', 'AgentInspectionTests.cs', 'MetadataDiagnosticsTests.cs']], cwd=ROOT, check=True)
         command = [str(output)] + (['--native-smoke'] if args.native_smoke else [])
         if args.auth_live:
             command += ['--auth-live']
+        if args.updates_smoke:
+            command += ['--updates-smoke']
         if args.voice_preview:
             command += ['--voice-preview', str(args.voice_preview.resolve())]
         if args.pdf_preview:

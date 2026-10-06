@@ -1,5 +1,5 @@
 {
-  "BaselineVersion": "1.6.10",
+  "BaselineVersion": "1.6.11",
   "LocalAdministrators": {
     "AllowedMembers": []
   },
@@ -55,6 +55,7 @@
       "ServiceName": "EmaAgent",
       "ServiceDisplayNames": ["Intel(R) EMA Agent", "Intel(R) EMA Agent background service"],
       "RegistryInstallKeys": ["SOFTWARE\\Intel\\EmaAgent"],
+      "ServiceExecutableNames": ["EmaAgent.exe"],
       "Required": true,
       "MinimumVersion": "",
       "DetectionKind": "Registry",
@@ -62,7 +63,9 @@
         "Intel(R) Endpoint Management Assistant",
         "Intel EMA",
         "EMA Agent",
-        "Intel(R) EMA Agent"
+        "Intel(R) EMA Agent",
+        "Endpoint Management Assistant",
+        "Intel Endpoint Management Assistant"
       ]
     },
     {

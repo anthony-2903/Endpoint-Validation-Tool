@@ -1,6 +1,9 @@
 # Endpoint Validation Tool
 
-APPTA 1.6.10 es una aplicación Windows de consultas de preparación del equipo.
+APPTA 1.6.11 es una aplicación Windows de consultas de preparación del equipo.
+La nueva consulta Wi-Fi usa la API de SSID recomendada por Microsoft, Windows Update
+lista título/KB de todas las pendientes e Intel EMA utiliza la versión del servicio instalado.
+Consulta [Wi-Fi, pendientes y EMA](docs/WIFI-UPDATE-EMA-1.6.11.md).
 Se corrigió la detección de agentes y se agregó MCP-INT-TEMP como Wi-Fi alternativa.
 Consulta [Detección de seguridad y Wi-Fi](docs/DETECCION-SEGURIDAD-WIFI-1.6.10.md).
 Nombre y apellido del operador se registran desde el panel administrativo y aparecen

@@ -1,4 +1,4 @@
-// Endpoint Readiness Scanner v1.6.10. Native .NET Framework Windows Forms application.
+// Endpoint Readiness Scanner v1.6.11. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -27,6 +27,7 @@ namespace EndpointReadinessScanner {
     public List<string> ServiceNames { get; set; }
     public List<string> ServiceDisplayNames { get; set; }
     public List<string> RegistryInstallKeys { get; set; }
+    public List<string> ServiceExecutableNames { get; set; }
     public bool Required { get; set; }
     public string MinimumVersion { get; set; }
     public string DetectionKind { get; set; }
@@ -1101,6 +1102,7 @@ namespace EndpointReadinessScanner {
     ScanResult CheckAgents() {
       var inventory = AgentInspection.ReadSoftware(baseline.SecurityAgents);
       var services = AgentInspection.ReadServices(baseline.SecurityAgents);
+      AgentInspection.AddServiceInstallations(inventory, services, baseline.SecurityAgents);
       var details = new List<string>(); var failures = new List<string>(); var unknown = new List<string>();
       foreach (var rule in baseline.SecurityAgents) {
         ProtectionCheck check;
@@ -1110,7 +1112,7 @@ namespace EndpointReadinessScanner {
         else {
           string serviceDetail;
           string state = AgentInspection.ServiceState(rule, services, out serviceDetail);
-          var installed = FindMatchingSoftware(inventory.Apps, rule);
+          var installed = AgentInspection.FindAgentSoftware(inventory, rule);
           check = AgentInspection.Evaluate(rule, installed, state, inventory.Errors.Count > 0, baseline.RequireCorporateStandard);
           string source;
           check.Details += " | Registro: " + (installed != null && inventory.Sources.TryGetValue(installed, out source) ? source + " / " + installed.DisplayName : "No confirmado") + " | " + serviceDetail;
@@ -1244,6 +1246,7 @@ namespace EndpointReadinessScanner {
     ScanResult CheckWindowsUpdate() { return RunOnSta(CheckWindowsUpdateCore); }
 
     ScanResult CheckWindowsUpdateCore() {
+      object session = null, searcher = null, searchResult = null, updates = null, systemInfo = null;
       try {
         var rule = baseline.WindowsUpdate;
         if (rule == null) return Result("Windows Update", "ADVERTENCIA", "Reglas de Windows Update definidas en Baseline.json", "No hay reglas configuradas.", "No se puede validar Windows Update sin la sección WindowsUpdate.", "Configure WindowsUpdate en Baseline.json.");
@@ -1251,26 +1254,44 @@ namespace EndpointReadinessScanner {
         Type sessionType = Type.GetTypeFromProgID("Microsoft.Update.Session");
         Type systemInfoType = Type.GetTypeFromProgID("Microsoft.Update.SystemInfo");
         if (sessionType == null || systemInfoType == null) throw new Exception("La API de Windows Update no está disponible en este equipo.");
-        object session = Activator.CreateInstance(sessionType);
-        object searcher = ComMethod(session, "CreateUpdateSearcher");
+        session = Activator.CreateInstance(sessionType);
+        searcher = ComMethod(session, "CreateUpdateSearcher");
         ComPropertySet(searcher, "Online", rule.Online);
         ComPropertySet(searcher, "ServerSelection", SecurityPolicy.UpdateServer(rule.UpdateSource));
-        object searchResult = ComMethod(searcher, "Search", "IsInstalled=0 and IsHidden=0");
-        object updates = ComProperty(searchResult, "Updates");
+        searchResult = ComMethod(searcher, "Search", "IsInstalled=0 and IsHidden=0");
+        updates = ComProperty(searchResult, "Updates");
         int updateCount = Convert.ToInt32(ComProperty(updates, "Count"));
         int resultCode = Convert.ToInt32(ComProperty(searchResult, "ResultCode"));
-        var titles = new List<string>();
-        for (int i = 0; i < Math.Min(updateCount, 10); i++) { object update = ComIndexedProperty(updates, "Item", i); titles.Add("- " + Convert.ToString(ComProperty(update, "Title"))); }
-        object systemInfo = Activator.CreateInstance(systemInfoType);
+        var pending = new List<PendingUpdateInfo>();
+        for (int i = 0; i < updateCount; i++) {
+          object update = null, kbIds = null;
+          var entry = new PendingUpdateInfo();
+          try {
+            update = ComIndexedProperty(updates, "Item", i);
+            try { entry.Title = Convert.ToString(ComProperty(update, "Title")); } catch { entry.Error = "No se pudo leer el título."; }
+            try {
+              kbIds = ComProperty(update, "KBArticleIDs");
+              for (int k = 0; k < Convert.ToInt32(ComProperty(kbIds, "Count")); k++) entry.KBs.Add(Convert.ToString(ComIndexedProperty(kbIds, "Item", k)));
+            } catch { entry.Error = (entry.Error ?? "") + " KB no disponibles."; }
+            try { entry.Downloaded = Convert.ToBoolean(ComProperty(update, "IsDownloaded")); } catch { }
+          } catch { entry.Error = "No se pudieron consultar los datos de esta actualización."; }
+          finally { ReleaseCom(kbIds); ReleaseCom(update); }
+          pending.Add(entry);
+        }
+        systemInfo = Activator.CreateInstance(systemInfoType);
         bool rebootRequired = Convert.ToBoolean(ComProperty(systemInfo, "RebootRequired"));
-        var detected = new List<string> { "Pendientes" + (rule.Online ? "" : " en caché") + ": " + updateCount + "; reinicio pendiente: " + (rebootRequired ? "Sí" : "No"), "Fuente: " + (rule.UpdateSource ?? "Default") + "; búsqueda en línea: " + rule.Online + (rule.Online ? "" : "; la consulta local no acredita vigencia del catálogo") };
-        if (titles.Any()) { detected.Add(""); detected.Add("ACTUALIZACIONES DEL SISTEMA PENDIENTES (REQUIERE ATENCIÓN):"); detected.AddRange(titles); if (updateCount > titles.Count) detected.Add("- y " + (updateCount - titles.Count) + " más"); }
+        var detected = new List<string> { WindowsUpdateDetails.CountText(updateCount) + (rule.Online ? "" : " en el catálogo local") + "; reinicio pendiente: " + (rebootRequired ? "Sí" : "No"), "Fuente: " + (rule.UpdateSource ?? "Default") + "; búsqueda en línea: " + rule.Online + (rule.Online ? "" : "; la consulta local no acredita vigencia del catálogo") };
+        if (pending.Count > 0) { detected.Add(""); detected.Add("LISTA DE ACTUALIZACIONES PENDIENTES:"); detected.Add(WindowsUpdateDetails.List(pending)); }
         var check = SecurityPolicy.EvaluateUpdates(rule, resultCode, updateCount, rebootRequired);
         detected.Add(check.Details);
+        string problem = check.Status == "OK" ? "" : check.Details;
+        if (rule.RequireNoPendingUpdates && pending.Count > 0) problem += "\r\n\r\nActualizaciones que requieren atención:\r\n" + WindowsUpdateDetails.List(pending);
         return Result("Windows Update", check.Status, "Sin incumplimientos de Windows Update según el baseline.", string.Join("\r\n", detected),
-          check.Status == "OK" ? "" : check.Details, check.Status == "OK" ? "" : "Revise las actualizaciones y la fuente configurada; vuelva a validar.");
+          problem, check.Status == "OK" ? "" : "Revise las actualizaciones listadas y la fuente configurada; vuelva a validar.");
       } catch (Exception e) { return Result("Windows Update", "NO EVALUADO", "Consultar actualizaciones pendientes de Windows", "", RootExceptionMessage(e), "Compruebe el servicio Windows Update, la conectividad y vuelva a validar."); }
+      finally { foreach (var value in new[] { systemInfo, updates, searchResult, searcher, session }) ReleaseCom(value); }
     }
+    static void ReleaseCom(object value) { if (value != null && System.Runtime.InteropServices.Marshal.IsComObject(value)) System.Runtime.InteropServices.Marshal.ReleaseComObject(value); }
 
     static object ComProperty(object value, string name) { return value.GetType().InvokeMember(name, BindingFlags.GetProperty, null, value, null); }
     static object ComIndexedProperty(object value, string name, int index) { return value.GetType().InvokeMember(name, BindingFlags.GetProperty, null, value, new object[] { index }); }
@@ -1294,11 +1315,13 @@ namespace EndpointReadinessScanner {
           (string.IsNullOrWhiteSpace(wifi.Ssid) ? new List<string>() : new List<string> { wifi.Ssid }).Concat(wifi.AlternativeSsids ?? new List<string>()).Distinct(StringComparer.Ordinal).ToList();
         if (ssids.Count == 0 || ssids.Count > 8 || ssids.Any(ssid => string.IsNullOrWhiteSpace(ssid) || Encoding.UTF8.GetByteCount(ssid) > 32))
           return Result("Wi-Fi corporativa", "ADVERTENCIA", "SSID corporativo válido definido en Baseline.json", "SSID ausente o inválido.", "Configure un SSID de hasta 32 bytes.", "Revise CorporateWifi.Ssid.");
-        ProtectionCheck check = NativeSecurityChecks.EvaluateWifi(ssids, NativeSecurityChecks.ReadWifi(), wifi.RequireSecurity, wifi.RequireOneX, wifi.ProfileName);
+        var connections = NativeSecurityChecks.ReadWifi(!string.IsNullOrWhiteSpace(wifi.ProfileName));
+        ProtectionCheck check = NativeSecurityChecks.EvaluateWifi(ssids, connections, wifi.RequireSecurity, wifi.RequireOneX, wifi.ProfileName);
+        bool denied = connections.Any(connection => connection.ErrorCode == 5);
         string accepted = string.Join(" / ", ssids);
         return Result("Wi-Fi corporativa", check.Status, "SSID aceptados (cualquiera): " + accepted + "; seguridad: " + wifi.RequireSecurity + "; 802.1X: " + wifi.RequireOneX + "; perfil: " + (string.IsNullOrWhiteSpace(wifi.ProfileName) ? "sin requisito" : wifi.ProfileName) + ". No acredita VLAN ni identidad del servidor.", check.Details,
-          check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? "No se pudo consultar la conexión Wi-Fi." : "La conexión no cumple el SSID, la seguridad o el perfil configurados.",
-          check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? "Revise el servicio WLAN AutoConfig y los permisos de ubicación de Windows; vuelva a validar." : "Conecte el equipo a una red aceptada: " + accepted + ", y vuelva a ejecutar el escaneo.");
+          check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? (denied ? "Windows denegó la lectura de la conexión (código 5); no fue posible verificar el SSID y su seguridad." : "No se pudo consultar la conexión Wi-Fi.") : "La conexión no cumple el SSID, la seguridad o el perfil configurados.",
+          check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? "Abra Revisar permisos de ubicación: Configuración > Privacidad y seguridad > Ubicación. Revise servicios de ubicación y acceso de aplicaciones de escritorio para la cuenta Windows que ejecuta el escáner. Si está administrado por la organización, consulte al administrador. Después, revalide. Revise también WLAN AutoConfig." : "Conecte el equipo a una red aceptada: " + accepted + ", y vuelva a ejecutar el escaneo.");
       } catch (Exception e) {
         return Result("Wi-Fi corporativa", "NO EVALUADO", "Consultar la conexión Wi-Fi corporativa", "", e.Message,
           "Revise el servicio WLAN AutoConfig y los permisos de ubicación de Windows; vuelva a validar.");

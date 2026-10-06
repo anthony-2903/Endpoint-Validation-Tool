@@ -7,7 +7,7 @@ using System.Text;
 
 namespace EndpointReadinessScanner {
   internal static class SecurityPolicy {
-    internal const string Version = "1.6.10";
+    internal const string Version = "1.6.11";
     internal static string Hash(byte[] value) {
       using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(value)).Replace("-", "").ToLowerInvariant();
     }
@@ -49,6 +49,8 @@ namespace EndpointReadinessScanner {
           throw new InvalidOperationException("Nombre de servicio inválido: " + rule.Name);
         if (rule.ServiceNames != null && rule.ServiceNames.Any(string.IsNullOrWhiteSpace))
           throw new InvalidOperationException("Alias de servicio vacío: " + rule.Name);
+        if (rule.ServiceExecutableNames != null && rule.ServiceExecutableNames.Any(name => string.IsNullOrWhiteSpace(name) || name != Path.GetFileName(name) || !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
+          throw new InvalidOperationException("Nombre de ejecutable del agente inválido: " + rule.Name);
         if (rule.RegistryInstallKeys != null && rule.RegistryInstallKeys.Any(path => string.IsNullOrWhiteSpace(path) || !path.StartsWith(@"SOFTWARE\", StringComparison.OrdinalIgnoreCase) || path.Length > 240 || path.Contains("..") || path.Any(char.IsControl)))
           throw new InvalidOperationException("Ruta de registro del agente inválida: " + rule.Name);
       }
@@ -111,7 +113,7 @@ namespace EndpointReadinessScanner {
     internal static ProtectionCheck EvaluateUpdates(WindowsUpdateRule rule, int resultCode, int count, bool reboot) {
       if (resultCode != 2 || count < 0) return new ProtectionCheck("NO EVALUADO", "La búsqueda de Windows Update no terminó correctamente; código " + resultCode + ".");
       var problems = new List<string>();
-      if (rule.RequireNoPendingUpdates && count > 0) problems.Add(count + " actualización(es) pendiente(s).");
+      if (rule.RequireNoPendingUpdates && count > 0) problems.Add(WindowsUpdateDetails.CountText(count) + ".");
       if (rule.RequireNoReboot && reboot) problems.Add("Hay un reinicio pendiente para completar actualizaciones.");
       if (problems.Count > 0) return new ProtectionCheck("ADVERTENCIA", string.Join("\r\n", problems));
       if (!rule.Online && rule.RequireFreshCatalog) return new ProtectionCheck("ADVERTENCIA", "Consulta local completada; se exige comprobar la vigencia del catálogo mediante una consulta en línea.");

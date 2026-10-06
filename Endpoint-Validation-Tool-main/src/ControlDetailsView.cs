@@ -12,6 +12,7 @@ namespace EndpointReadinessScanner {
     readonly Label status = new Label();
     readonly DetailIcon statusIcon = new DetailIcon();
     readonly DetailSection[] sections;
+    readonly Button locationSettings = new Button { Text = "Revisar permisos de ubicación", Visible = false };
     bool arranging;
 
     internal ControlDetailsView() {
@@ -37,11 +38,20 @@ namespace EndpointReadinessScanner {
         new DetailSection("Acción recomendada", DetailIconKind.Arrow)
       };
       foreach (var section in sections) content.Controls.Add(section);
+      locationSettings.Height = 44;
+      locationSettings.BackColor = Color.FromArgb(239, 246, 255);
+      locationSettings.ForeColor = Color.FromArgb(37, 99, 235);
+      locationSettings.Click += (s, e) => {
+        try { DesktopLauncher.OpenLocationSettings(); }
+        catch (Exception error) { MessageBox.Show(error.Message, "Permisos de Wi-Fi", MessageBoxButtons.OK, MessageBoxIcon.Information); }
+      };
+      content.Controls.Add(locationSettings);
       content.Resize += (s, e) => ArrangeContent();
       SetResult(null);
     }
 
     internal void SetResult(ScanResult result) {
+      locationSettings.Visible = result != null && result.Name == "Wi-Fi corporativa" && result.Status == "NO EVALUADO";
       content.SuspendLayout();
       content.AutoScrollPosition = Point.Empty;
       title.Text = result == null ? "Detalle del control" : result.Name;
@@ -92,6 +102,7 @@ namespace EndpointReadinessScanner {
           section.Bounds = new Rectangle(left + scroll.X, y + scroll.Y, width, height);
           y += height + Px(12);
         }
+        if (locationSettings.Visible) { locationSettings.Bounds = new Rectangle(left + scroll.X, y + scroll.Y, Math.Min(width, Px(300)), Px(44)); y += Px(56); }
         content.AutoScrollMinSize = new Size(0, y + Px(4));
       } finally { arranging = false; }
     }

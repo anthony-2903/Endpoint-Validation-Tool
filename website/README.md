@@ -1,5 +1,8 @@
 # Web de APPTA
 
+La descarga actual 1.6.11 mejora Wi-Fi, lista las actualizaciones pendientes con títulos
+y KB e identifica la versión del servicio EMA instalado. Consulta [Detalles](../docs/WIFI-UPDATE-EMA-1.6.11.md).
+
 La descarga 1.6.10 corrige la detección de agentes de seguridad y acepta MCP-INT-TEMP
 como red alternativa. Consulta [Detalles de detección](../docs/DETECCION-SEGURIDAD-WIFI-1.6.10.md).
 

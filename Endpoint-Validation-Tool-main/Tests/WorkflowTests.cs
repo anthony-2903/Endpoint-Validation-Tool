@@ -147,6 +147,10 @@ static class WorkflowTests {
       Application.DoEvents();
       Set(form, "device", PreviewDevice());
       var rows = (List<ScanResult>)Field(form, "results"); rows.AddRange(Sample());
+      rows[5].Detected = "1 actualización pendiente en el catálogo local\r\n1. Actualización de seguridad de prueba para Windows 11 | KB5000001 | pendiente de descarga/instalación";
+      rows[6].Detected = "Interfaz de prueba | Acceso denegado (5): permisos de ubicación | SSID: No disponible | Seguridad: No disponible";
+      rows[6].Problem = "Windows denegó la consulta Wi-Fi; no se puede aprobar sin verificar la conexión.";
+      rows[6].Action = "Abra Revisar permisos de ubicación y compruebe el acceso de aplicaciones de escritorio. Si está administrado por la organización, consulte al administrador; después revalide.";
       Set(form,"selectedIndex",1);
       Call(form,"DisplayDevice"); Call(form,"Bind"); Call(form,"ShowDetails");
       foreach (var size in new[] { new Size(1100,780), new Size(1920,1080), new Size(3840,2160), new Size(880,620), new Size(1100,780) }) {
@@ -161,6 +165,22 @@ static class WorkflowTests {
         using (var bitmap = new Bitmap(header.Width, header.Height)) {
           header.DrawToBitmap(bitmap, header.ClientRectangle);
           bitmap.Save(Path.Combine(folder, "Cabecera-" + size.Width + ".png"));
+        }
+      }
+      foreach (int index in new[] { 5, 6 }) {
+        Set(form,"selectedIndex", index); Call(form,"ShowDetails"); Application.DoEvents();
+        using (var bitmap = new Bitmap(form.Width, form.Height)) {
+          form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, form.Size));
+          bitmap.Save(Path.Combine(folder, index == 5 ? "Detalle-Windows-Update.png" : "Detalle-Wifi-Permisos.png"));
+        }
+        if (index == 6) {
+          var dossier = (ControlDetailsView)Field(form,"details");
+          var scroll = (Panel)typeof(ControlDetailsView).GetField("content", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(dossier);
+          scroll.AutoScrollPosition = new Point(0, 10000); Application.DoEvents();
+          using (var bitmap = new Bitmap(dossier.Width, dossier.Height)) {
+            dossier.DrawToBitmap(bitmap, dossier.ClientRectangle);
+            bitmap.Save(Path.Combine(folder, "Wifi-Boton-Permisos.png"));
+          }
         }
       }
     }

@@ -73,8 +73,16 @@ static class NativeChecksTests {
       total += WorkflowTests.Run();
       total += OperatorAuthTests.Run();
       total += AgentInspectionTests.Run();
+      total += MetadataDiagnosticsTests.Run();
       Console.WriteLine("Passed " + total + " regression tests.");
       if (args.Contains("--auth-live")) OperatorAuthTests.Live();
+      if (args.Contains("--updates-smoke")) {
+        typeof(ScannerForm).GetField("baseline", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(form, config);
+        var updateResult = (ScanResult)typeof(ScannerForm).GetMethod("CheckWindowsUpdate", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(form, null);
+        Console.WriteLine("Native Windows Update status: " + updateResult.Status);
+        Console.WriteLine(updateResult.Detected);
+        if (updateResult.Status == "NO EVALUADO") Console.WriteLine(updateResult.Problem);
+      }
       int previewIndex = Array.IndexOf(args, "--voice-preview");
       if (previewIndex >= 0) ScanVoiceTests.RenderPreview(args[previewIndex + 1]);
       int pdfIndex = Array.IndexOf(args, "--pdf-preview");
@@ -88,7 +96,7 @@ static class NativeChecksTests {
         Console.WriteLine("Native antivirus API status: " + NativeSecurityChecks.ReadAntivirus().Status);
         var firewall = (ProtectionCheck)typeof(ScannerForm).GetMethod("GetActiveFirewallInfo", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);
         Console.WriteLine("Native firewall API status: " + firewall.Status);
-        try { Console.WriteLine("Native WLAN API adapters: " + NativeSecurityChecks.ReadWifi().Count); }
+        try { var connections = NativeSecurityChecks.ReadWifi(); Console.WriteLine("Native WLAN API adapters: " + connections.Count + "; connected sources: " + string.Join(", ", connections.Where(connection => connection.Connected).Select(connection => connection.Source))); }
         catch (Exception e) { Console.WriteLine("Native WLAN API unavailable: " + e.Message); }
       }
       return 0;

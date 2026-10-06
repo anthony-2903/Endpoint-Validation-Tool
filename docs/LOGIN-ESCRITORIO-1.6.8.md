@@ -30,9 +30,9 @@ El UUID y correo provienen del usuario autenticado, sin formularios para suplant
 operador. El reporte conserva el manifiesto local de hashes; este cambio no añade una
 firma digital del PDF ni sube evidencia o inventario a Supabase.
 
-Se compiló el ejecutable 1.6.8 con su baseline integrado y se preparó su ZIP para revisión.
-La copia de distribución del repositorio y la recompilación web están pendientes de
-cerrar el ejecutable 1.6.7 abierto, que Windows mantiene bloqueado.
+Se compiló el ejecutable 1.6.8 con su baseline integrado y se actualizó el paquete de
+distribución. La web genera el ZIP junto con la compilación y valida que el ejecutable
+contenga exactamente el baseline de esa versión.
 La única modificación del baseline es BaselineVersion, sin alterar las reglas evaluadas.
 Pasaron 166 pruebas de escritorio y el transporte de Auth se comprobó con una cuenta
 real, sin ejecutar controles contra el equipo.

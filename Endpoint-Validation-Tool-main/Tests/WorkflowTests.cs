@@ -129,6 +129,12 @@ static class WorkflowTests {
     Console.WriteLine("PDF preview: " + path);
     RenderInterfacePreview(Path.GetDirectoryName(path));
   }
+  internal static void RenderOperatorReport(string path, OperatorIdentity identity) {
+    Directory.CreateDirectory(Path.GetDirectoryName(path));
+    PdfReportWriter.Save(path, PreviewDevice(), Sample(), SecurityPolicy.Version, SecurityPolicy.Version,
+      DateTime.Now, DateTime.Now, 0, identity, Guid.NewGuid().ToString());
+    Console.WriteLine("PASS: Sample PDF generated with the real verified operator profile; equipment and results are simulated.");
+  }
   internal static void RenderInterfacePreview(string folder) {
     Directory.CreateDirectory(folder);
     OperatorAuthTests.Preview(folder);

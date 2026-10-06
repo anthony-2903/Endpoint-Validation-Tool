@@ -1,5 +1,9 @@
 # Web de APPTA
 
+La versión 1.6.9 requiere nombre y apellido al crear cuentas y muestra esos datos en
+el directorio y el PDF del escáner. El Worker comprueba Supabase tres veces al día.
+Consulta [Comprobación y operadores](../docs/COMPROBACION-SUPABASE-Y-OPERADORES-1.6.9.md).
+
 Next.js + Tailwind CSS para la interfaz, Supabase para las cuentas y un Cloudflare Worker para autorizar las descargas. La información es pública; el ZIP requiere una cuenta activa y la administración requiere el rol admin.
 
 ## Desarrollo

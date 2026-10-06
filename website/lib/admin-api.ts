@@ -1,7 +1,7 @@
 import { getSupabaseBrowserClient } from "./supabase-browser";
 
 export type AccountRole = { role: "admin" | "technician"; active: boolean };
-export type ManagedUser = AccountRole & { id: string; email: string; createdAt: string; pending?: boolean };
+export type ManagedUser = AccountRole & { id: string; email: string; firstName: string; lastName: string; createdAt: string; pending?: boolean };
 export type UserList = { users: ManagedUser[]; page: number; hasNext: boolean; stats: { total: number; active: number; admins: number; inactive: number } };
 
 export class AdminApiError extends Error {

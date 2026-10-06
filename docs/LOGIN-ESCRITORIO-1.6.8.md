@@ -1,5 +1,9 @@
 # Login de escritorio e identificación del operador - 1.6.8
 
+Este documento describe la entrega inicial 1.6.8. En 1.6.9, el nombre del PDF se toma
+exclusivamente de nombre/apellido administrados en app_metadata y se ignoran los
+nombres editables de user_metadata. Consulta [Cambios 1.6.9](COMPROBACION-SUPABASE-Y-OPERADORES-1.6.9.md).
+
 El ejecutable exige primero elevación de Windows y después una cuenta activa de APPTA.
 Usa el mismo proyecto Supabase y las mismas cuentas de la web. Tanto admin como
 technician pueden revisar equipos; el escritorio no permite administrar usuarios.

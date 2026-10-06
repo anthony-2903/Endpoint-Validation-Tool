@@ -1,4 +1,4 @@
-// Endpoint Readiness Scanner v1.6.8. Native .NET Framework Windows Forms application.
+// Endpoint Readiness Scanner v1.6.9. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;

@@ -4,6 +4,16 @@ import { supabaseConfig } from "../lib/supabase-config";
 type Env = { ASSETS: { fetch: (request: Request) => Promise<Response> } };
 class AccessError extends Error { constructor(message: string, readonly status: number) { super(message); } }
 
+export async function checkDatabaseHealth(fetcher: typeof fetch = fetch) {
+  const response = await fetcher(`${supabaseConfig.url}/rest/v1/appta_service_health?id=eq.1&select=marker&limit=1`, {
+    headers: { apikey: supabaseConfig.publishableKey }, cache: "no-store", signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error("La comprobación de la base de datos no respondió correctamente.");
+  const rows = await response.json() as { marker?: string }[];
+  if (!Array.isArray(rows) || rows.length !== 1 || rows[0].marker !== "appta-db-ready")
+    throw new Error("La comprobación no encontró el registro técnico esperado.");
+}
+
 export async function authorizeDownload(request: Request, fetcher: typeof fetch = fetch) {
   const authorization = request.headers.get("authorization");
   if (!authorization?.startsWith("Bearer ") || authorization.length > 10000) throw new AccessError("Inicia sesión para descargar APPTA.", 401);
@@ -19,6 +29,16 @@ export async function authorizeDownload(request: Request, fetcher: typeof fetch 
 }
 
 export default {
+  async scheduled() {
+    const started = Date.now();
+    try {
+      await checkDatabaseHealth();
+      console.info(JSON.stringify({ event: "appta_database_health", status: "ok", checkedAt: new Date().toISOString(), durationMs: Date.now() - started }));
+    } catch {
+      console.error(JSON.stringify({ event: "appta_database_health", status: "failed", checkedAt: new Date().toISOString(), durationMs: Date.now() - started }));
+      throw new Error("APPTA: falló la comprobación programada de Supabase.");
+    }
+  },
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     let path = url.pathname;

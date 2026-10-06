@@ -1,5 +1,8 @@
 # Acceso web y administración con Supabase
 
+La versión 1.6.9 añade nombre/apellido administrados y una comprobación automática
+de base de datos desde Cloudflare. Consulta [Comprobación y operadores](COMPROBACION-SUPABASE-Y-OPERADORES-1.6.9.md).
+
 La web utiliza Supabase Auth con correo y contraseña. El visitante puede consultar
 la información y la guía. Para descargar el ZIP y su SHA-256 necesita una cuenta activa.
 El rol `technician` permite descargar; `admin` permite además crear cuentas, asignar

@@ -57,6 +57,8 @@ Deno.serve(async (request: Request) => {
       if (total.error || active.error || admins.error) return reply({ error: "No se pudieron consultar las estadísticas." }, 503);
       return reply({ stats: { total: total.count ?? 0, active: active.count ?? 0, admins: admins.count ?? 0, inactive: (total.count ?? 0) - (active.count ?? 0) }, users: data.users.map(user => ({
         id: user.id, email: user.email ?? "Sin correo", createdAt: user.created_at,
+        firstName: user.app_metadata?.operator_profile?.first_name ?? "",
+        lastName: user.app_metadata?.operator_profile?.last_name ?? "",
         role: roleMap.get(user.id)?.role ?? "technician", active: roleMap.get(user.id)?.active ?? false,
         pending: user.app_metadata?.appta_provisioning === "pending" && roleMap.get(user.id)?.active !== true,
       })), page, hasNext: data.users.length === 50 });
@@ -66,10 +68,17 @@ Deno.serve(async (request: Request) => {
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       const password = typeof body.password === "string" ? body.password : "";
       const role = body.role ?? "technician";
+      const firstName = typeof body.firstName === "string" ? body.firstName.trim().replace(/\s+/g, " ") : "";
+      const lastName = typeof body.lastName === "string" ? body.lastName.trim().replace(/\s+/g, " ") : "";
+      const validName = (value: string) => value.length >= 1 && value.length <= 80 && !/[\u0000-\u001f\u007f]/.test(value);
+      if (!validName(firstName) || !validName(lastName)) return reply({ error: "Ingresa nombre y apellido (hasta 80 caracteres cada uno)." }, 400);
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
           password.length < 12 || new TextEncoder().encode(password).length > 72 ||
           !["admin", "technician"].includes(role)) return reply({ error: "Revisa el correo, el rol y la contraseña (mínimo 12 caracteres; máximo 72 bytes)." }, 400);
-      const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { appta_provisioning: "pending" } });
+      const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true,
+        user_metadata: { first_name: firstName, last_name: lastName, full_name: `${firstName} ${lastName}` },
+        app_metadata: { appta_provisioning: "pending", operator_profile: { first_name: firstName, last_name: lastName } },
+      });
       if (error || !data.user) return reply({ error: "No se pudo crear la cuenta. Comprueba si el correo ya existe y revisa la contraseña." }, 400);
       const { error: saveError } = await admin.rpc("appta_admin_update_role", { p_actor_id: actorId, p_user_id: data.user.id, p_role: role, p_active: true });
       if (saveError) {

@@ -1,6 +1,9 @@
 # Endpoint Validation Tool
 
-APPTA 1.6.8 es una aplicación Windows de consultas de preparación del equipo.
+APPTA 1.6.9 es una aplicación Windows de consultas de preparación del equipo.
+Nombre y apellido del operador se registran desde el panel administrativo y aparecen
+en el PDF. Cloudflare comprueba la base de datos a las 07:00, 15:00 y 23:00 de Perú.
+Consulta [Comprobación automática y operadores](docs/COMPROBACION-SUPABASE-Y-OPERADORES-1.6.9.md).
 La web permite descargar a usuarios activos y administrar cuentas únicamente al rol admin.
 La información pública no requiere login; las descargas pasan por un Cloudflare Worker.
 Consulta [Acceso web y administración](docs/SUPABASE-WEB.md).

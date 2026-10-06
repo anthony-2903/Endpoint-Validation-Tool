@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -11,10 +10,13 @@ namespace EndpointReadinessScanner {
     public string UserId { get; private set; }
     public string Email { get; private set; }
     public string Name { get; private set; }
+    public string FirstName { get; private set; }
+    public string LastName { get; private set; }
     public string Role { get; private set; }
     public string VerifiedAtUtc { get; private set; }
-    internal OperatorIdentity(string id, string email, string name, string role) {
+    internal OperatorIdentity(string id, string email, string name, string role, string firstName = "", string lastName = "") {
       UserId = id; Email = email; Name = name; Role = role;
+      FirstName = firstName; LastName = lastName;
       VerifiedAtUtc = DateTime.UtcNow.ToString("o");
     }
   }
@@ -49,7 +51,9 @@ namespace EndpointReadinessScanner {
     internal OperatorIdentity Identity { get; private set; }
     internal OperatorSession(IOperatorAuthTransport transport) { this.transport = transport; }
     sealed class TokenReply { public string access_token { get; set; } public string refresh_token { get; set; } public int expires_in { get; set; } }
-    sealed class UserReply { public string id { get; set; } public string email { get; set; } public Dictionary<string, object> user_metadata { get; set; } }
+    sealed class OperatorProfile { public string first_name { get; set; } public string last_name { get; set; } }
+    sealed class AppMetadata { public OperatorProfile operator_profile { get; set; } }
+    sealed class UserReply { public string id { get; set; } public string email { get; set; } public AppMetadata app_metadata { get; set; } }
     sealed class RoleReply { public string role { get; set; } public bool active { get; set; } }
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
 
@@ -77,9 +81,11 @@ namespace EndpointReadinessScanner {
         if (Identity != null && Identity.UserId != user.id) throw new InvalidOperationException();
         var roles = Json.Deserialize<RoleReply[]>(await transport.Send("/rest/v1/appta_user_roles?user_id=eq." + id.ToString() + "&select=role,active", accessToken, null).ConfigureAwait(false));
         if (roles == null || roles.Length != 1 || !roles[0].active || (roles[0].role != "admin" && roles[0].role != "technician")) throw new InvalidOperationException();
-        object name;
-        string displayName = user.user_metadata != null && (user.user_metadata.TryGetValue("full_name", out name) || user.user_metadata.TryGetValue("name", out name)) ? name as string : null;
-        Identity = new OperatorIdentity(user.id, user.email, string.IsNullOrWhiteSpace(displayName) ? "Nombre no registrado" : displayName, roles[0].role);
+        var profile = user.app_metadata == null ? null : user.app_metadata.operator_profile;
+        string firstName = profile == null ? "" : (profile.first_name ?? "").Trim();
+        string lastName = profile == null ? "" : (profile.last_name ?? "").Trim();
+        string displayName = firstName.Length > 0 && lastName.Length > 0 ? firstName + " " + lastName : "Nombre no registrado";
+        Identity = new OperatorIdentity(user.id, user.email, displayName, roles[0].role, firstName, lastName);
         return Identity;
       } catch { Clear(); throw new InvalidOperationException("No se pudo verificar el acceso del operador. Conéctese a Internet y reinicie el programa para iniciar sesión nuevamente."); }
     }

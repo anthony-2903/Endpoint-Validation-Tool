@@ -27,9 +27,11 @@ export default function AdminPanel() {
   const [success, setSuccess] = useState(false);
   const [query, setQuery] = useState("");
   const [email, setEmail] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"admin" | "technician">("technician");
-  const filtered = useMemo(() => users.filter(user => user.email.toLowerCase().includes(query.trim().toLowerCase())), [users, query]);
+  const filtered = useMemo(() => users.filter(user => `${user.email} ${user.firstName} ${user.lastName}`.toLowerCase().includes(query.trim().toLowerCase())), [users, query]);
 
   function stillCurrent(version: number) {
     return latest.current.epoch === version && latest.current.status === "authenticated" && latest.current.assignment?.role === "admin";
@@ -70,9 +72,9 @@ export default function AdminPanel() {
     const version = auth.epoch;
     setBusy(true); setMessage(null);
     try {
-      const result = await adminRequest<{ pending?: boolean; message?: string }>({ action: "create", email, password, role });
+      const result = await adminRequest<{ pending?: boolean; message?: string }>({ action: "create", email, password, role, firstName, lastName });
       if (!stillCurrent(version)) return;
-      setEmail(""); setRole("technician");
+      setEmail(""); setFirstName(""); setLastName(""); setRole("technician");
       await load(1, version);
       if (stillCurrent(version)) { setSuccess(!result.pending); setMessage(result.message || "Cuenta creada. Ya puede iniciar sesión con los permisos asignados."); }
     } catch (error) { failed(error, version); }
@@ -112,17 +114,19 @@ export default function AdminPanel() {
           {message && <p role="status" className={`admin-notice ${success ? "admin-notice-success" : ""}`}>{message}</p>}
           <section className="admin-create-card"><div className="admin-card-heading"><span className="admin-card-icon"><UserPlus size={21}/></span><div><h2>Crear usuario</h2><p>El técnico puede descargar. El administrador también gestiona usuarios.</p></div></div>
             <form onSubmit={create} className="admin-create-form">
+              <div><label htmlFor="new-user-first-name">Nombre</label><input id="new-user-first-name" required maxLength={80} autoComplete="off" disabled={busy} value={firstName} onChange={event => setFirstName(event.target.value)} placeholder="Nombre del operador" className="admin-input"/></div>
+              <div><label htmlFor="new-user-last-name">Apellido</label><input id="new-user-last-name" required maxLength={80} autoComplete="off" disabled={busy} value={lastName} onChange={event => setLastName(event.target.value)} placeholder="Apellido del operador" className="admin-input"/></div>
               <div><label htmlFor="new-user-email">Correo electrónico</label><input id="new-user-email" type="email" required maxLength={254} disabled={busy} value={email} onChange={event => setEmail(event.target.value)} placeholder="nombre@empresa.com" className="admin-input"/></div>
               <div><label htmlFor="new-user-password">Contraseña inicial</label><input id="new-user-password" type="password" required minLength={12} maxLength={72} autoComplete="new-password" disabled={busy} value={password} onChange={event => setPassword(event.target.value)} placeholder="Mínimo 12 caracteres" className="admin-input"/></div>
               <div><label htmlFor="new-user-role">Permisos de la cuenta</label><select id="new-user-role" disabled={busy} value={role} onChange={event => setRole(event.target.value as typeof role)} className="admin-input"><option value="technician">Técnico · Descargas</option><option value="admin">Administrador · Usuarios y descargas</option></select></div>
               <button type="submit" disabled={busy || loading} className="admin-primary"><UserPlus size={17}/>{busy ? "Procesando…" : "Crear cuenta"}</button>
             </form>
           </section>
-          <section className="admin-users-card"><div className="admin-users-toolbar"><div><h2>Directorio de usuarios</h2><p>{users.length} cuentas en esta página</p></div><div className="admin-table-tools"><label className="admin-search"><Search size={16}/><input aria-label="Buscar correo en esta página" placeholder="Buscar correo en esta página" value={query} onChange={event => setQuery(event.target.value)}/></label><button type="button" aria-label="Actualizar usuarios" disabled={busy || loading} onClick={() => load(page)} className="admin-icon-button"><RefreshCw size={17}/></button></div></div>
+          <section className="admin-users-card"><div className="admin-users-toolbar"><div><h2>Directorio de usuarios</h2><p>{users.length} cuentas en esta página</p></div><div className="admin-table-tools"><label className="admin-search"><Search size={16}/><input aria-label="Buscar nombre o correo en esta página" placeholder="Buscar nombre o correo" value={query} onChange={event => setQuery(event.target.value)}/></label><button type="button" aria-label="Actualizar usuarios" disabled={busy || loading} onClick={() => load(page)} className="admin-icon-button"><RefreshCw size={17}/></button></div></div>
             <div className="admin-table-labels"><span>USUARIO</span><span>ROL</span><span>ACCESO</span></div>
             {loading ? <p role="status" className="admin-list-empty">Actualizando directorio…</p> : filtered.length === 0 ? <p className="admin-list-empty">No hay usuarios que coincidan con la búsqueda.</p> : filtered.map(user => {
               const lastAdmin = stats.admins === 1 && user.role === "admin" && user.active;
-              return <article key={user.id} className="admin-user-row"><div className="admin-user-identity"><span className="admin-avatar">{user.email.slice(0,1).toUpperCase()}</span><div><p>{user.email}</p><small>{user.id === auth.user?.id ? "Tu cuenta" : user.pending ? "Creación pendiente de recuperación" : "Cuenta de APPTA"}{lastAdmin ? " · Último administrador" : ""}</small></div></div><select aria-label={`Rol de ${user.email}`} disabled={busy || lastAdmin} value={user.role} onChange={event => update(user,event.target.value,user.active)} className="admin-role-select"><option value="technician">Técnico</option><option value="admin">Administrador</option></select><button type="button" disabled={busy || lastAdmin} aria-label={`${user.active ? "Desactivar" : "Activar"} ${user.email}`} onClick={() => update(user,user.role,!user.active)} className={`admin-access ${user.active ? "admin-access-active" : ""}`}><span/>{user.active ? "Activo" : "Inactivo"}</button></article>;
+              return <article key={user.id} className="admin-user-row"><div className="admin-user-identity"><span className="admin-avatar">{(user.firstName || user.email).slice(0,1).toUpperCase()}</span><div><p className="admin-operator-name">{[user.firstName, user.lastName].filter(Boolean).join(" ") || "Nombre pendiente"}</p><p>{user.email}</p><small>{user.id === auth.user?.id ? "Tu cuenta" : user.pending ? "Creación pendiente de recuperación" : "Cuenta de APPTA"}{lastAdmin ? " · Último administrador" : ""}</small></div></div><select aria-label={`Rol de ${user.email}`} disabled={busy || lastAdmin} value={user.role} onChange={event => update(user,event.target.value,user.active)} className="admin-role-select"><option value="technician">Técnico</option><option value="admin">Administrador</option></select><button type="button" disabled={busy || lastAdmin} aria-label={`${user.active ? "Desactivar" : "Activar"} ${user.email}`} onClick={() => update(user,user.role,!user.active)} className={`admin-access ${user.active ? "admin-access-active" : ""}`}><span/>{user.active ? "Activo" : "Inactivo"}</button></article>;
             })}
             <div className="admin-pagination"><span>Página {page} · 50 cuentas por página</span><div><button type="button" disabled={busy || loading || page <= 1} onClick={() => load(page-1)}>Anterior</button><button type="button" disabled={busy || loading || !hasNext} onClick={() => load(page+1)}>Siguiente</button></div></div>
           </section>

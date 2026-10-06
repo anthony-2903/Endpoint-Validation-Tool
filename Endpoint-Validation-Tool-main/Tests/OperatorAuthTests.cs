@@ -18,13 +18,13 @@ static class OperatorAuthTests {
       if (Fail) throw new InvalidOperationException("SECRET RAW SERVER ERROR");
       if (path.Contains("grant_type=refresh_token")) Refreshes++;
       if (path.StartsWith("/auth/v1/token")) return Task.FromResult("{\"access_token\":\"private-access-token\",\"refresh_token\":\"private-refresh-token\",\"expires_in\":" + (Expiring && Refreshes == 0 ? "1" : "3600") + "}");
-      if (path.StartsWith("/auth/v1/user")) return Task.FromResult("{\"id\":\"" + (WrongIdentity ? "22222222-2222-4222-8222-222222222222" : Id) + "\",\"email\":\"operador@example.test\",\"user_metadata\":{\"full_name\":\"Operador de prueba\",\"role\":\"admin\"}}");
+      if (path.StartsWith("/auth/v1/user")) return Task.FromResult("{\"id\":\"" + (WrongIdentity ? "22222222-2222-4222-8222-222222222222" : Id) + "\",\"email\":\"operador@example.test\",\"user_metadata\":{\"full_name\":\"Nombre suplantado\",\"role\":\"admin\"},\"app_metadata\":{\"operator_profile\":{\"first_name\":\"Operador\",\"last_name\":\"de prueba\"}}}");
       if (path.StartsWith("/rest/v1/")) return Task.FromResult("[{\"role\":\"" + Role + "\",\"active\":" + (Active ? "true" : "false") + "}]");
       return Task.FromResult("{}");
     }
     public void Dispose() { }
   }
-  internal static OperatorIdentity SampleIdentity() { return new OperatorIdentity(Id, "operador@example.test", "Operador de prueba", "technician"); }
+  internal static OperatorIdentity SampleIdentity() { return new OperatorIdentity(Id, "operador@example.test", "Operador de prueba", "technician", "Operador", "de prueba"); }
   static bool Rejected(Action action) { try { action(); return false; } catch (InvalidOperationException) { return true; } }
   internal static int Run() {
     total = 0;
@@ -33,6 +33,7 @@ static class OperatorAuthTests {
       session.SignIn("operador@example.test", "test-only").GetAwaiter().GetResult();
       Assert(session.Identity.UserId == Id && session.Identity.Role == "technician", "Operator uses authenticated UUID and server role, ignores editable admin metadata");
       Assert(session.Identity.Name == "Operador de prueba", "Report identity includes profile name and authenticated email");
+      Assert(session.Identity.FirstName == "Operador" && session.Identity.LastName == "de prueba", "Admin-managed first and last names override user-editable profile data");
       fake.Active = false;
       Assert(Rejected(() => session.Verify().GetAwaiter().GetResult()) && session.Identity == null, "Deactivation is checked again and clears desktop identity");
     }
@@ -77,6 +78,11 @@ static class OperatorAuthTests {
       session.SignIn(email, password).GetAwaiter().GetResult();
       var identity = session.Verify().GetAwaiter().GetResult();
       if (identity == null || !string.Equals(identity.Email, email, StringComparison.OrdinalIgnoreCase)) throw new Exception("Unexpected authenticated account.");
+      string expectedFirst = Environment.GetEnvironmentVariable("APPTA_QA_FIRST_NAME"), expectedLast = Environment.GetEnvironmentVariable("APPTA_QA_LAST_NAME");
+      if (expectedFirst != null && (identity.FirstName != expectedFirst || identity.LastName != expectedLast || identity.Name != expectedFirst + " " + expectedLast))
+        throw new Exception("The verified operator profile does not match the administrator-assigned names.");
+      string reportPath = Environment.GetEnvironmentVariable("APPTA_QA_REPORT_PATH");
+      if (!string.IsNullOrWhiteSpace(reportPath)) WorkflowTests.RenderOperatorReport(reportPath, identity);
       Console.WriteLine("PASS: Real desktop transport authenticated and reverified the active operator; no scan performed.");
       session.SignOut().GetAwaiter().GetResult();
     }

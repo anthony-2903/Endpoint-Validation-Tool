@@ -1,6 +1,10 @@
-ENDPOINT READINESS SCANNER v1.6.8
+ENDPOINT READINESS SCANNER v1.6.9
 
 IDENTIFICACIÓN DEL OPERADOR
+Las cuentas nuevas incluyen nombre y apellido registrados por el administrador.
+La versión 1.6.9 utiliza esos datos administrados en el PDF y los guarda por separado
+como FirstName y LastName en Resultado.json. Conserva correo e ID como identificación
+de la cuenta. Las cuentas anteriores sin estos campos pueden seguir iniciando sesión.
 Después de la elevación de Windows, inicie sesión con el correo y contraseña de su
 cuenta APPTA (las mismas de la web). Se requiere Internet para verificar el acceso.
 Solo cuentas activas con rol admin o technician pueden abrir y usar el escáner.

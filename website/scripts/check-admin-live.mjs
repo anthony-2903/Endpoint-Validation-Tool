@@ -20,10 +20,14 @@ async function call(path,body,token,method='POST'){
  const list=await call('/functions/v1/appta-user-admin',{action:'list'},rootToken);assert.equal(list.status,200);
  const own=list.body.users.find(u=>u.id===auth.body.user.id);assert.equal(own.role,'admin');assert(own.active);
  if(list.body.users.filter(u=>u.role==='admin'&&u.active).length===1){const last=await call('/functions/v1/appta-user-admin',{action:'update',userId:own.id,role:'technician',active:true},rootToken);assert.equal(last.status,409);console.log('PASS last active administrator is protected');}
- const create=await call('/functions/v1/appta-user-admin',{action:'create',email,password,role:'technician'},rootToken);assert.equal(create.status,201,JSON.stringify(create.body));createdId=create.body.id;
+ const create=await call('/functions/v1/appta-user-admin',{action:'create',email,password,role:'technician',firstName:'María José',lastName:'De la Cruz'},rootToken);assert.equal(create.status,201,JSON.stringify(create.body));createdId=create.body.id;
  const normal=await call('/auth/v1/token?grant_type=password',{email,password});assert.equal(normal.status,200);normalToken=normal.body.access_token;
+ assert.equal(normal.body.user.app_metadata.operator_profile.first_name,'María José');assert.equal(normal.body.user.app_metadata.operator_profile.last_name,'De la Cruz');
+ const directory=await call('/functions/v1/appta-user-admin',{action:'list'},rootToken);const profile=directory.body.users.find(u=>u.id===createdId);assert.equal(profile.firstName,'María José');assert.equal(profile.lastName,'De la Cruz');
  const denied=await call('/functions/v1/appta-user-admin',{action:'list',actorId:own.id},normalToken);assert.equal(denied.status,403);
- const metadata=await call('/auth/v1/user',{data:{role:'admin'}},normalToken,'PUT');assert.equal(metadata.status,200);
+ const privateMetadata=await call('/auth/v1/user',{app_metadata:{operator_profile:{first_name:'Suplantado',last_name:'Suplantado'}}},normalToken,'PUT');assert.equal(privateMetadata.status,403);
+ const metadata=await call('/auth/v1/user',{data:{role:'admin',full_name:'Nombre suplantado'}},normalToken,'PUT');assert.equal(metadata.status,200);
+ assert.equal(metadata.body.app_metadata.operator_profile.first_name,'María José');assert.equal(metadata.body.app_metadata.operator_profile.last_name,'De la Cruz');
  const spoof=await call('/functions/v1/appta-user-admin',{action:'list'},normalToken);assert.equal(spoof.status,403);
  const rpc=await call('/rest/v1/rpc/appta_admin_update_role',{p_actor_id:own.id,p_user_id:createdId,p_role:'admin',p_active:true},normalToken);assert.equal(rpc.status,403);
  const promote=await call('/functions/v1/appta-user-admin',{action:'update',userId:createdId,role:'admin',active:true},rootToken);assert.equal(promote.status,200);

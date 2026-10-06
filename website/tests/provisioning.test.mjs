@@ -14,6 +14,8 @@ function model({ revokeActor = false, deleteFails = false } = {}) {
       admin: {
         createUser: async values => {
           assert.equal(values.app_metadata.appta_provisioning, "pending");
+          assert.equal(values.app_metadata.operator_profile.first_name, "María José");
+          assert.equal(values.app_metadata.operator_profile.last_name, "De la Cruz");
           account = { role: "technician", active: false };
           if (revokeActor) actor = { role: "technician", active: false };
           return { data: { user: { id: newId } }, error: null };
@@ -36,7 +38,7 @@ function model({ revokeActor = false, deleteFails = false } = {}) {
     .replace(/import \{ createClient \} from [^;]+;/, "const createClient = globalThis.fakeClient;");
   const output = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
   vm.runInNewContext(output, { fakeClient: () => client, Deno: { env: { get: () => "simulated-config" }, serve: value => { handler = value; } }, Request, Response, TextEncoder, Set, Map, JSON, console: { error() {} } });
-  return { request: () => handler(new Request("https://example.test", { method: "POST", headers: { Authorization: "Bearer simulated-jwt" }, body: JSON.stringify({ action: "create", email: "fixture@example.test", password: "Only-simulated-password", role: "admin" }) })), account: () => account };
+  return { request: (names = { firstName: "María José", lastName: "De la Cruz" }) => handler(new Request("https://example.test", { method: "POST", headers: { Authorization: "Bearer simulated-jwt" }, body: JSON.stringify({ action: "create", email: "fixture@example.test", password: "Only-simulated-password", role: "admin", ...names }) })), account: () => account };
 }
 
 test("Account provisioning revalidates the actor before granting roles", async () => {
@@ -58,4 +60,12 @@ test("A currently authorized admin can complete provisioning", async () => {
   assert.equal((await m.request()).status, 201);
   assert.equal(m.account().role, "admin");
   assert.equal(m.account().active, true);
+});
+
+test("Creating an operator requires validated first and last names before creating Auth accounts", async () => {
+  for (const names of [{ firstName: "", lastName: "García" }, { firstName: "Ana", lastName: " " }, { firstName: "A".repeat(81), lastName: "García" }]) {
+    const m = model();
+    assert.equal((await m.request(names)).status, 400);
+    assert.equal(m.account(), null);
+  }
 });

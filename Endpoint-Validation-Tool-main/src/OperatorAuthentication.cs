@@ -68,7 +68,7 @@ namespace EndpointReadinessScanner {
       try {
         AcceptTokens(await transport.Send("/auth/v1/token?grant_type=password", null, Json.Serialize(new { email = email.Trim(), password })).ConfigureAwait(false));
         await Verify().ConfigureAwait(false);
-      } catch { Clear(); throw new InvalidOperationException("No se pudo iniciar sesión. Verifique correo, contraseña, conexión y que su cuenta esté activa en APPTA."); }
+      } catch { Clear(); throw new InvalidOperationException("No se pudo iniciar sesión. Verifique correo, contraseña, conexión y que su cuenta esté activa en Appta Scanner."); }
     }
     internal async Task<OperatorIdentity> Verify() {
       try {

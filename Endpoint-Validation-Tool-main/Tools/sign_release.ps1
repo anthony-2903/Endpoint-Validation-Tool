@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][ValidatePattern('^[A-Fa-f0-9]{40}$')][string]$Thumbprint,
-    [string]$Executable = (Join-Path $PSScriptRoot '..\EndpointReadinessScanner.exe'),
+    [string]$Executable = (Join-Path $PSScriptRoot '..\ApptaScanner.exe'),
     [string]$TimestampServer,
     [switch]$ValidateOnly
 )

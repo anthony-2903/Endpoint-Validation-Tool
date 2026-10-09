@@ -22,7 +22,7 @@ export default function ProtectedDownload({ name, checksum = false }: { name: st
     try {
       const { data } = await getSupabaseBrowserClient().auth.getSession();
       if (!data.session) { auth.invalidate("Inicia sesión para descargar."); return; }
-      const response = await fetch(`/api/download?kind=${checksum ? "sha256" : "zip"}`, { headers: { Authorization: `Bearer ${data.session.access_token}` }, cache: "no-store", signal: controller.signal });
+      const response = await fetch(`/api/download?kind=${checksum ? "sha256" : "exe"}`, { headers: { Authorization: `Bearer ${data.session.access_token}` }, cache: "no-store", signal: controller.signal });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
         if ([401, 403].includes(response.status)) auth.invalidate(body.error || "No se pudo verificar tu acceso.");
@@ -42,7 +42,7 @@ export default function ProtectedDownload({ name, checksum = false }: { name: st
     <button type="button" disabled={busy || auth.status === "checking"} onClick={download}
       className={checksum ? "mt-4 min-h-11 text-xs text-muted underline underline-offset-4" : "download-button mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 px-3 py-3 text-sm font-semibold disabled:opacity-60"}>
       {checksum ? null : loggedIn ? <ArrowDown size={17}/> : <LockKeyhole size={17}/>}
-      {busy ? "Preparando descarga…" : checksum ? "SHA-256 del paquete" : loggedIn ? "Descargar APPTA en ZIP" : "Iniciar sesión para descargar"}
+      {busy ? "Preparando descarga…" : checksum ? "SHA-256 del ejecutable" : loggedIn ? "Descargar Appta Scanner.exe" : "Iniciar sesión para descargar"}
     </button>
     {error && <p role="alert" className="mt-3 text-xs text-rose-200">{error}</p>}
   </div>;

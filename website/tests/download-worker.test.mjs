@@ -22,13 +22,13 @@ function worker(role, valid = true) {
   return { handler: exports.default, env, assetCalls: () => assets };
 }
 
-test("Worker runs before every asset to protect direct and encoded ZIP paths", async () => {
+test("Worker runs before every asset to protect direct and encoded download paths", async () => {
   for (const name of ["../../wrangler.jsonc", "../wrangler.jsonc"]) {
     const cfg = JSON.parse(readFileSync(new URL(name, import.meta.url), "utf8"));
     assert.equal(cfg.assets.run_worker_first, true);
     assert.equal(cfg.assets.binding, "ASSETS");
   }
-  for (const path of [`/downloads/${release.name}`, `/downloads/${release.name}.sha256`, `/downloads/%41PPTA.zip`, "/%2564ownloads/file.zip", "/api/download"]) {
+  for (const path of [`/downloads/${release.name}`, `/downloads/${release.name}.sha256`, `/downloads/%41pptaScanner.exe`, "/%2564ownloads/file.exe", "/api/download"]) {
     const w = worker({ role: "admin", active: true });
     const response = await w.handler.fetch(new Request("https://appta.test" + path), w.env);
     assert.equal(response.status, 401);

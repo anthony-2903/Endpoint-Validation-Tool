@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 $scannerProject = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $scannerRepository = (Resolve-Path -LiteralPath (Join-Path $scannerProject '..')).Path
 $scannerSigningScript = Join-Path $PSScriptRoot 'sign_release.ps1'
-$scannerExecutable = Join-Path $scannerProject 'EndpointReadinessScanner.exe'
+$scannerExecutable = Join-Path $scannerProject 'ApptaScanner.exe'
 if ($TimestampServer -and -not $Thumbprint) { throw 'TimestampServer requiere seleccionar un certificado con Thumbprint.' }
 if ($TimestampServer -and $TimestampServer -notmatch '^https?://[^\s]+$') { throw 'El servidor de sello de tiempo debe usar HTTP o HTTPS.' }
 # Validate signing material before compiling, so a missing certificate does not replace an existing signed EXE.

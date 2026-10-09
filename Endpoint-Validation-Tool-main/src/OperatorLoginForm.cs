@@ -11,14 +11,14 @@ namespace EndpointReadinessScanner {
     bool busy;
     internal OperatorLoginForm(OperatorSession session) {
       this.session = session;
-      Text = "APPTA | Identificación del operador";
+      Text = "Appta Scanner | Identificación del operador";
       ClientSize = new Size(480, 430); FormBorderStyle = FormBorderStyle.FixedDialog;
       MaximizeBox = false; MinimizeBox = false; StartPosition = FormStartPosition.CenterScreen;
       Font = new Font("Segoe UI", 10); BackColor = Color.FromArgb(15, 23, 42);
       using (var stream = typeof(ScannerForm).Assembly.GetManifestResourceStream("EndpointReadinessScanner.AppIcon.ico")) {
         using (var icon = new Icon(stream)) Icon = (Icon)icon.Clone();
       }
-      Controls.Add(new Label { Text = "APPTA · Acceso al escáner", ForeColor = Color.White, Font = new Font("Segoe UI", 19, FontStyle.Bold), Bounds = new Rectangle(28, 24, 430, 40) });
+      Controls.Add(new Label { Text = "Appta Scanner · Acceso al escáner", ForeColor = Color.White, Font = new Font("Segoe UI", 19, FontStyle.Bold), Bounds = new Rectangle(28, 24, 430, 40) });
       Controls.Add(new Label { Text = "Su cuenta identifica al responsable de la revisión.\nUtilice las mismas credenciales de la web.", ForeColor = Color.LightSteelBlue, Bounds = new Rectangle(30, 72, 415, 48) });
       Controls.Add(new Label { Text = "Correo electrónico", ForeColor = Color.White, Bounds = new Rectangle(30, 133, 410, 25) });
       email.Bounds = new Rectangle(30, 161, 420, 28); email.MaxLength = 254;

@@ -68,7 +68,7 @@ if args.test or args.native_smoke or args.updates_smoke or args.auth_live or arg
             command += ['--ui-preview', str(args.ui_preview.resolve())]
         subprocess.run(command, cwd=ROOT, check=True)
 else:
-    output = args.output.resolve() if args.output else ROOT / 'EndpointReadinessScanner.exe'
+    output = args.output.resolve() if args.output else ROOT / 'ApptaScanner.exe'
     output.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(common + ['/target:winexe', '/win32manifest:' + str(SOURCE_DIR / 'EndpointReadinessScanner.manifest'),
                             '/out:' + str(output)] + sources, cwd=ROOT, check=True)

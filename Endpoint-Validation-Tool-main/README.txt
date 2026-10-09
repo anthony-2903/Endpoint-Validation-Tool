@@ -1,4 +1,4 @@
-ENDPOINT READINESS SCANNER v1.6.11
+Appta Scanner v1.6.11
 
 NOVEDADES DE CONSULTA
 Wi-Fi utiliza primero GetConnectedSsid y la seguridad de la misma interfaz mediante
@@ -46,7 +46,7 @@ corporativos y comprobar agentes instalados y activos sin exigir una versión m�
 OK y APTO describen el cumplimiento de las reglas configuradas, no una homologación de TI.
 
 EJECUCIÓN
-Extraiga EndpointReadinessScanner.exe, Baseline.json y README.txt juntos.
+Ejecute ApptaScanner.exe desde una ubicación aprobada. El baseline de la versión está integrado en el ejecutable.
 Windows 10/11 con .NET Framework 4.x; el ejecutable exige permisos de administrador.
 Puede utilizarse cualquier cuenta administradora, local o de dominio, con el proceso elevado.
 Windows solicita autorización UAC o credenciales administrativas cuando corresponda.
@@ -94,8 +94,8 @@ REVALIDACIÓN Y EVIDENCIA
 Revalidar pendientes conserva la revisión parcial, pero si todos quedan OK vuelve a consultar
 los siete controles antes de emitir APTO. Cada validación guarda una carpeta nueva; no elimina
 los reportes anteriores. Los archivos están en:
-%LOCALAPPDATA%\EndpointReadinessScanner\Evidence\AAAA\MM\SERIAL_FECHA_ID\
-Logs está en %LOCALAPPDATA%\EndpointReadinessScanner\Logs\.
+%LOCALAPPDATA%\ApptaScanner\Evidence\AAAA\MM\SERIAL_FECHA_ID\
+Logs está en %LOCALAPPDATA%\ApptaScanner\Logs\.
 Se restringe el acceso al usuario ejecutor y SYSTEM y se rechazan enlaces de directorio.
 Con UAC de otra cuenta, la evidencia pertenece a esa cuenta administrativa; TI debe definir
 la transferencia autorizada al destinatario. El programa no comparte reportes automáticamente.
@@ -110,7 +110,7 @@ python build.py --test ejecuta pruebas aisladas con datos ficticios.
 python build.py compila la versión; no ejecuta el escáner.
 Tools\sign_release.ps1 firma con un certificado que tú seleccionas. No crea confianza.
 En el repositorio, docs\FIRMA-DIGITAL-GRATUITA.md explica la opción gratuita de pruebas y la corporativa.
-Orden de publicación: definir baseline -> compilar -> pruebas -> firmar si procede -> ZIP.
+Orden de publicación: definir baseline -> compilar -> pruebas -> firmar si procede -> EXE o instalador.
 No recompiles después de firmar. Conserva fuentes, Tests y los 49 WAV para reproducibilidad.
 
 ICONO DE APPTA

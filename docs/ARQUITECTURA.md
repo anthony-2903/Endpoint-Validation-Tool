@@ -45,7 +45,7 @@ inventarios sin listas/límites corporativos; las restricciones configuradas sí
 OK/APTO reflejan estas reglas y el detalle registra los límites no evaluados por configuración.
 
 Cada escaneo o revalidación usa una carpeta nueva en
-`%LOCALAPPDATA%\EndpointReadinessScanner\Evidence\AAAA\MM\SERIAL_FECHA_ID`.
+`%LOCALAPPDATA%\ApptaScanner\Evidence\AAAA\MM\SERIAL_FECHA_ID`.
 Logs vive bajo la misma raíz de datos. Se restringen permisos al ejecutor y SYSTEM,
 y se rechazan rutas con reparse points. No se borra el historial. Los hashes de
 Integrity.json permiten comparar cambios frente a una copia confiable; el manifiesto
@@ -58,11 +58,11 @@ el EXE con un certificado seleccionado en CurrentUser\My; no instala confianza.
 
 `website/` contiene Next.js y Tailwind, exportados estáticamente a `website/out`.
 La descarga visible usa `components/DownloadSection.tsx`. El empaquetador toma solo
-EndpointReadinessScanner.exe, Baseline.json y README.txt del proyecto de escritorio.
-Comprueba que el binario contenga los bytes del baseline antes de generar el ZIP.
+ApptaScanner.exe del proyecto de escritorio.
+Comprueba que el binario contenga los bytes del baseline antes de publicar el EXE.
 Esto evita errores de empaquetado; no verifica confianza del editor ni ausencia de malware.
 
-El ZIP y su SHA-256 tienen nombre de versión y contenido. Los archivos generados y
+El EXE y su SHA-256 tienen nombre de versión y contenido. Los archivos generados y
 los paquetes anteriores generados se gestionan en public/downloads; no incluyen evidencia,
 logs ni claves privadas. Firma primero y empaqueta después para conservar los bytes firmados.
 
@@ -78,13 +78,13 @@ website/wrangler.jsonc ofrece el flujo alternativo desde website.
 README.md es el mapa del repositorio. docs contiene la arquitectura, correcciones,
 firma y revisiones históricas, que mantienen sus fechas y artefactos originales.
 Tools/Diagnostics compara binarios históricos como bytes sin ejecutarlos.
-Los Baseline.json y README.txt heredados de la raíz son referencias, no entradas del ZIP.
+Los Baseline.json y README.txt heredados de la raíz son referencias, no entradas de la descarga.
 
 ## Icono integrado de APPTA
 
 Resources/APPTA.ico se genera desde el logo PNG existente con Tools/generate_app_icon.py.
 La compilación lo agrega como icono Win32 del EXE y recurso administrado para Windows Forms.
-La ventana usa una copia del icono del recurso y la libera al ser eliminada. El ZIP conserva
+La ventana usa una copia del icono del recurso y la libera al ser eliminada. La descarga conserva
 sus tres archivos; no se requiere un ICO externo para ejecutar. El selector de fuentes incluye
 Resources/*.ico y Resources/*.png para conservar la reproducibilidad de la compilación.
 

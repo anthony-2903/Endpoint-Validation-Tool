@@ -1,6 +1,6 @@
 # Endpoint Validation Tool
 
-APPTA 1.6.11 es una aplicación Windows de consultas de preparación del equipo.
+Appta Scanner 1.6.11 es una aplicación Windows de consultas de preparación del equipo.
 La nueva consulta Wi-Fi usa la API de SSID recomendada por Microsoft, Windows Update
 lista título/KB de todas las pendientes e Intel EMA utiliza la versión del servicio instalado.
 Consulta [Wi-Fi, pendientes y EMA](docs/WIFI-UPDATE-EMA-1.6.11.md).
@@ -28,9 +28,10 @@ Endpoint-Validation-Tool/
 │   ├── Tools/                     Desarrollo y firma del ejecutable
 │   ├── build.py                   Compilación y pruebas
 │   ├── Baseline.json              Baseline integrado en la compilación
-│   ├── EndpointReadinessScanner.exe
-│   └── README.txt                 Guía distribuida en el ZIP
-├── website/                       Web y descarga del ZIP para Windows
+│   ├── ApptaScanner.exe
+│   ├── Tools/ApptaScanner.iss     Instalador Inno Setup sin PowerShell
+│   └── README.txt                 Guía distribuida con la descarga
+├── website/                       Web y descarga del EXE para Windows
 ├── Assets/                        Logos usados por la web
 ├── Tools/Diagnostics/             Comparación estática de versiones
 ├── docs/                          Arquitectura, auditorías y firma
@@ -39,11 +40,13 @@ Endpoint-Validation-Tool/
 └── wrangler.jsonc                 Configuración de Cloudflare desde la raíz
 ```
 
-El ZIP web contiene el EXE, Baseline.json y README.txt de la carpeta de escritorio.
+La web publica `ApptaScanner.exe` con el baseline integrado y un SHA-256 por versión.
+Para despliegue corporativo sin PowerShell, `Tools/ApptaScanner.iss` genera un instalador
+silencioso compatible con Intune.
 La versión 1.6.8 exige un proceso con permisos de administrador: conserva UAC y verifica
 el token antes de abrir el escáner. Admite cualquier cuenta administradora, local o de dominio.
 Si faltan permisos o no pueden verificarse, bloquea el inicio sin escanear ni crear evidencia.
-Los reportes se generan en `%LOCALAPPDATA%\EndpointReadinessScanner\Evidence`, con
+Los reportes se generan en `%LOCALAPPDATA%\ApptaScanner\Evidence`, con
 historial por validación. Los logs están en la misma raíz de datos. No se incluyen en el ZIP.
 
 Las comparaciones corporativas y las versiones mínimas son opcionales por defecto. El ejecutable
@@ -80,7 +83,7 @@ Preparación de una versión en un solo comando (sin publicar):
 .\Endpoint-Validation-Tool-main\Tools\prepare_release.ps1 -Thumbprint 'THUMBPRINT_DEL_CERTIFICADO'
 ```
 
-Sin Thumbprint genera un ZIP sin firma y lo informa. El certificado se valida antes de
+Sin Thumbprint genera el paquete sin firma y lo informa. El certificado se valida antes de
 compilar; el empaquetado verifica que el EXE no haya cambiado después de firmarlo.
 
 En 1.6.6 `RequireCorporateStandard=false` permite inventariar administradores y Windows

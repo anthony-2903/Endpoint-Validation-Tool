@@ -8,13 +8,13 @@ export default function DownloadSection({ release }: { release: Release }) {
     <span className="rounded-full border border-line bg-panel px-3 py-1 text-xs text-muted">VERSIÓN {release.version}</span>
     <div className="mt-5 grid gap-8 lg:grid-cols-[1.35fr_1fr] lg:items-center">
       <div>
-        <h2 className="text-3xl tracking-tight sm:text-4xl">Descarga APPTA para Windows.</h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">Obtén el ejecutable, el baseline y la guía en un solo ZIP. Incluye 11 aplicaciones base; la aprobación de TI y las comparaciones corporativas son opcionales.</p>
-        <p className="mt-5 flex items-center gap-2 text-sm text-navy"><PackageCheck size={18} className="shrink-0"/> Extrae todos los archivos en una carpeta y ejecuta EndpointReadinessScanner.exe.</p>
+        <h2 className="text-3xl tracking-tight sm:text-4xl">Descarga Appta Scanner para Windows.</h2>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">Obtén el ejecutable oficial con el baseline integrado. Incluye 11 aplicaciones base; la aprobación de TI y las comparaciones corporativas son opcionales.</p>
+        <p className="mt-5 flex items-center gap-2 text-sm text-navy"><PackageCheck size={18} className="shrink-0"/> Ejecuta ApptaScanner.exe desde una ubicación aprobada o publícalo por Intune.</p>
       </div>
       <div className="download-package rounded-sm border border-navy/30 bg-panel/70 p-4 sm:p-5">
         <p className="text-sm font-semibold">Aplicación para Windows</p>
-        <p className="mt-2 text-xs text-muted">{release.fileCount} archivos · {release.size}</p>
+        <p className="mt-2 text-xs text-muted">Ejecutable · {release.size}</p>
         <ProtectedDownload name={release.name}/>
         <ProtectedDownload name={release.name} checksum/>
       </div>

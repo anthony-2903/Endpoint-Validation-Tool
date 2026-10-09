@@ -36,7 +36,7 @@ namespace EndpointReadinessScanner {
     void Build(Device d, IList<ScanResult> results, string version, string baseline, DateTime started, DateTime completed, int revalidations, OperatorIdentity operatorIdentity, string scanId) {
       NewPage(true);
       Text(Margin, 30, "Validación de entrega", 21, true, Color.White);
-      Text(Margin, 62, "Endpoint Readiness Scanner · v" + version, 10, false, Color.FromArgb(203, 213, 225));
+      Text(Margin, 62, "Appta Scanner · v" + version, 10, false, Color.FromArgb(203, 213, 225));
       y = 116;
       Text(Margin, y, "RESULTADO DE LA VALIDACIÓN", 8, true, Muted); y += 18;
       bool ready = ScanWorkflow.IsReady(results);
@@ -47,7 +47,7 @@ namespace EndpointReadinessScanner {
       InfoPair("CUENTA DE WINDOWS", d.User, "DOMINIO", d.Domain);
       InfoPair("SISTEMA OPERATIVO", Join(d.Windows, d.Version), "BUILD / UBR", (d.Build ?? "") + "." + d.UBR);
       InfoPair("ESCANEO INICIAL", started.ToString("dd/MM/yyyy HH:mm:ss"), "ÚLTIMA VALIDACIÓN", completed.ToString("dd/MM/yyyy HH:mm:ss"));
-      InfoPair("OPERADOR APPTA (PERFIL)", operatorIdentity.Name, "CORREO DE LA CUENTA", operatorIdentity.Email);
+      InfoPair("OPERADOR APPTA SCANNER (PERFIL)", operatorIdentity.Name, "CORREO DE LA CUENTA", operatorIdentity.Email);
       InfoPair("ID DEL OPERADOR / ROL", operatorIdentity.UserId + " / " + operatorIdentity.Role, "ID DE LA REVISIÓN", scanId);
       InfoPair("ACCESO VERIFICADO (UTC)", operatorIdentity.VerifiedAtUtc, "ZONA HORARIA DEL EQUIPO", TimeZoneInfo.Local.Id);
       Text(Margin, y + 3, "Revalidaciones realizadas: " + revalidations + ". Se repiten todos los controles antes del APTO final.", 8, false, Muted); y += 29;
@@ -88,7 +88,7 @@ namespace EndpointReadinessScanner {
       for (int i = 0; i < pages.Count; i++) {
         page = pages[i];
         Line(Margin, 798, Width - Margin, Color.FromArgb(226, 232, 240));
-        Text(Margin, 810, Fit("APPTA | ID " + scanId + " | " + hostname, 7.5f, 410), 7.5f, false, Muted);
+        Text(Margin, 810, Fit("Appta Scanner | ID " + scanId + " | " + hostname, 7.5f, 410), 7.5f, false, Muted);
         Text(477, 810, "Página " + (i + 1) + " de " + pages.Count, 7.5f, false, Muted);
       }
     }

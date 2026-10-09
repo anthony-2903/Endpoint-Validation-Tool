@@ -44,13 +44,13 @@ export default {
     let path = url.pathname;
     try { for (let i = 0; i < 8 && path.includes("%"); i++) path = decodeURIComponent(path); } catch { return new Response("Ruta inválida", { status: 400 }); }
     if (path.includes("%")) return new Response("Ruta inválida", { status: 400 });
-    const protectedAsset = /\.zip(?:\.sha256)?\/?$/i.test(path) || (path.includes("/downloads/") && path !== "/downloads/Guia-APPTA.txt");
+    const protectedAsset = /\.(?:zip|exe)(?:\.sha256)?\/?$/i.test(path) || (path.includes("/downloads/") && path !== "/downloads/Guia-APPTA.txt");
     if (path === "/api/download" || protectedAsset) {
       try {
         if (request.method !== "GET") throw new AccessError("Método no permitido.", 405);
         await authorizeDownload(request);
-        const kind = path === "/api/download" ? url.searchParams.get("kind") ?? "zip" : path.endsWith(".sha256") ? "sha256" : "zip";
-        if (!["zip", "sha256"].includes(kind)) throw new AccessError("Descarga inválida.", 400);
+        const kind = path === "/api/download" ? url.searchParams.get("kind") ?? "exe" : path.endsWith(".sha256") ? "sha256" : "exe";
+        if (!["exe", "sha256"].includes(kind)) throw new AccessError("Descarga inválida.", 400);
         const name = release.name + (kind === "sha256" ? ".sha256" : "");
         if (!/^[a-zA-Z0-9._-]+$/.test(name)) throw new AccessError("Paquete inválido.", 503);
         const asset = await env.ASSETS.fetch(new Request(`${url.origin}/downloads/${name}`));
@@ -59,7 +59,7 @@ export default {
         headers.set("Cache-Control", "private, no-store");
         headers.set("Vary", "Authorization");
         headers.set("Content-Disposition", `attachment; filename="${name}"`);
-        headers.set("Content-Type", kind === "zip" ? "application/zip" : "text/plain; charset=utf-8");
+        headers.set("Content-Type", kind === "exe" ? "application/octet-stream" : "text/plain; charset=utf-8");
         headers.set("X-Content-Type-Options", "nosniff");
         return new Response(asset.body, { headers });
       } catch (error) {

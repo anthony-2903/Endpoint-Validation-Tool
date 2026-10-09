@@ -9,7 +9,7 @@ using System.Web.Script.Serialization;
 namespace EndpointReadinessScanner {
   internal static class EvidenceStore {
     internal static string DefaultRoot() {
-      return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EndpointReadinessScanner");
+      return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ApptaScanner");
     }
     internal static void RejectLinks(string path) {
       for (var current = new DirectoryInfo(Path.GetFullPath(path)); current != null; current = current.Parent) {

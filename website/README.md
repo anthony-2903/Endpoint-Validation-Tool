@@ -13,7 +13,7 @@ La versión 1.6.9 requiere nombre y apellido al crear cuentas y muestra esos dat
 el directorio y el PDF del escáner. El Worker comprueba Supabase tres veces al día.
 Consulta [Comprobación y operadores](../docs/COMPROBACION-SUPABASE-Y-OPERADORES-1.6.9.md).
 
-Next.js + Tailwind CSS para la interfaz, Supabase para las cuentas y un Cloudflare Worker para autorizar las descargas. La información es pública; el ZIP requiere una cuenta activa y la administración requiere el rol admin.
+Next.js + Tailwind CSS para la interfaz, Supabase para las cuentas y un Cloudflare Worker para autorizar las descargas. La información es pública; el EXE requiere una cuenta activa y la administración requiere el rol admin.
 
 ## Desarrollo
 
@@ -39,7 +39,7 @@ También puedes ejecutar directamente desde `website` con esta configuración al
 
 El archivo `wrangler.jsonc` publica `out` junto con el Worker de autorización. No necesita un servidor Next ni el adaptador OpenNext. El nombre configurado es `endpoint-validation-tool`: Wrangler exige nombres en minúsculas. Comprueba que coincida con el nombre del Worker en Cloudflare (no solamente el nombre del repositorio). Si renombras el Worker, actualiza también `name`. Workers Builds instala las dependencias en el directorio raíz del proyecto antes de compilar.
 
-El empaquetado necesita `website`, `Assets` y los fuentes de `Endpoint-Validation-Tool-main`, incluidos configuración, pruebas, herramientas y audios. Requiere Endpoint-Validation-Tool-main/EndpointReadinessScanner.exe. No subas node_modules, out, Evidence ni Logs.
+El empaquetado necesita `website`, `Assets` y los fuentes de `Endpoint-Validation-Tool-main`, incluidos configuración, pruebas, herramientas y audios. Requiere Endpoint-Validation-Tool-main/ApptaScanner.exe. No subas node_modules, out, Evidence ni Logs.
 
 Comprobación local sin publicar: desde `website`, ejecuta `npm ci`, `npm run build` y `npm run deploy:check`.
 
@@ -52,7 +52,7 @@ El error «Could not detect a directory containing static files» ocurre si se i
 ## Protección de las descargas
 
 Ambas configuraciones Wrangler incluyen el binding `ASSETS` y `run_worker_first=true`.
-El Worker verifica la identidad y el rol activo antes de servir el ZIP o su SHA-256,
+El Worker verifica la identidad y el rol activo antes de servir el EXE o su SHA-256,
 incluso por rutas directas o codificadas. La guía y las páginas informativas son públicas.
 Publicar solamente `out` en Pages o un servidor estático omite esta protección.
 
@@ -62,12 +62,11 @@ Los logos originales de APPTA se guardan en `Assets`. El símbolo `icon-Appta.pn
 
 ## Descarga para Windows
 
-La descarga principal genera un ZIP con `EndpointReadinessScanner.exe`,
-`Baseline.json` y `README.txt` de `Endpoint-Validation-Tool-main`, sin modificar
-sus bytes. Extrae los tres archivos juntos antes de ejecutar la aplicación.
-No incluye Evidence ni Logs. La web ofrece la guía y el SHA-256 del paquete.
+La descarga principal publica un EXE `ApptaScanner.exe` generado desde
+`Endpoint-Validation-Tool-main`, con `Baseline.json` integrado en sus recursos.
+No incluye Evidence ni Logs. La web ofrece la guía y el SHA-256 del ejecutable.
 
-`npm run build` genera el ZIP antes de exportar la web. El nombre incluye la
+`npm run build` genera el EXE antes de exportar la web. El nombre incluye la
 versión del baseline y un identificador de contenido. El ejecutable debe estar
 incluido en Git para que la compilación de Cloudflare pueda empaquetarlo.
 
@@ -82,7 +81,7 @@ La sección de descarga incluye un checklist de software adicional y un formular
 
 La web verifica el SHA-256 del ZIP estándar, lo abre en el navegador y genera un nuevo ZIP con `RequiredSoftware` ampliado. Conserva el ejecutable, la guía y todas las demás reglas. La versión de configuración incluye `-personalizado-` y un identificador de contenido para distinguirla en los reportes; también agrega `Software-personalizado.txt`. El formulario rechaza duplicados, nombres inválidos y versiones incompatibles con `System.Version` (entre 2 y 4 componentes numéricos). Permite hasta 40 aplicaciones adicionales.
 
-Los datos del formulario no se envían a un servidor ni se guardan para otros usuarios. El paquete personalizado no contiene instaladores y no actualiza copias existentes. La interfaz actual requiere JavaScript e iniciar sesión para descargar el ZIP estándar mediante el Worker.
+Los datos del formulario no se envían a un servidor ni se guardan para otros usuarios. El paquete personalizado no contiene instaladores y no actualiza copias existentes. La interfaz actual requiere JavaScript e iniciar sesión para descargar el EXE estándar mediante el Worker.
 
 Verificación: `npm test` comprueba la descarga de Windows real y la función
 pausada de personalización con bytes simulados, sin utilizar ejecutables reales.
@@ -91,13 +90,13 @@ pausada de personalización con bytes simulados, sin utilizar ejecutables reales
 ## Actualizar el paquete
 
 Mantén el ejecutable, Baseline.json y README.txt en `Endpoint-Validation-Tool-main` y los logos en
-`Assets`. `npm run build` genera el ZIP para Windows, su SHA-256, la guía y
+`Assets`. `npm run build` genera el EXE para Windows, su SHA-256, la guía y
 los datos de descarga antes de exportar la web. El nombre contiene la versión
 y un identificador de contenido. Retira los paquetes antiguos generados del
 directorio público. Los archivos generados se excluyen de Git.
 
 La versión visible procede del `BaselineVersion` de la carpeta de escritorio;
-describe su configuración y no certifica un ejecutable. El ZIP incluye esa
+describe su configuración y no certifica un ejecutable. El EXE incluye esa
 configuración sin modificarla. Evidence y Logs nunca se incluyen en la descarga.
 
 Validación local: `npm run build` y `npm run typecheck`. Para verificar interfaz y descargas protegidas: `npm run preview` y abre `http://127.0.0.1:4179/`. Detén la vista previa antes de recompilar en Windows para liberar `out`. El servidor Next de desarrollo no ejecuta la API del Worker.

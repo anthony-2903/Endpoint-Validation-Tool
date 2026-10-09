@@ -90,8 +90,8 @@ las políticas del equipo.
 Verificación:
 
 ```powershell
-Get-AuthenticodeSignature -LiteralPath '.\Endpoint-Validation-Tool-main\EndpointReadinessScanner.exe'
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\Endpoint-Validation-Tool-main\EndpointReadinessScanner.exe'
+Get-AuthenticodeSignature -LiteralPath '.\Endpoint-Validation-Tool-main\ApptaScanner.exe'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Endpoint-Validation-Tool-main\ApptaScanner.exe'
 ```
 
 Con certificado autofirmado puede aparecer `NotTrusted`. Comprueba también la identidad

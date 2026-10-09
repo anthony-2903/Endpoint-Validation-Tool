@@ -6,7 +6,7 @@ const rootFiles = [".editorconfig", ".gitattributes", ".gitignore", "Baseline.js
 const sourceDirectories = [
   ["src", new Set([".cs", ".manifest"])],
   ["Tests", new Set([".cs"])],
-  ["Tools", new Set([".py"])],
+  ["Tools", new Set([".py", ".iss"])],
   ["Audio/Camila", new Set([".wav", ".json"])],
   ["Resources", new Set([".ico", ".png"])],
 ];

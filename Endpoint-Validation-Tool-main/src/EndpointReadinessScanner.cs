@@ -1,4 +1,4 @@
-// Endpoint Readiness Scanner v1.6.11. Native .NET Framework Windows Forms application.
+// Appta Scanner v1.6.11. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -225,7 +225,7 @@ namespace EndpointReadinessScanner {
         }
       } catch (Exception ex) {
         try { File.AppendAllText(Path.Combine(EvidenceStore.DefaultRoot(), "Logs", "StartupErrors.log"), DateTime.Now.ToString("s") + " " + ex + Environment.NewLine); } catch { }
-        MessageBox.Show("No se pudo iniciar Endpoint Readiness Scanner. Revise Logs\\StartupErrors.log.\r\n\r\n" + ex.Message, "Error de inicio", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        MessageBox.Show("No se pudo iniciar Appta Scanner. Revise Logs\\StartupErrors.log.\r\n\r\n" + ex.Message, "Error de inicio", MessageBoxButtons.OK, MessageBoxIcon.Error);
       }
     }
   }
@@ -295,9 +295,9 @@ namespace EndpointReadinessScanner {
       voice = new ScanVoiceAnnouncer(message => Log("VOZ: " + message));
       FormClosed += (s, e) => voice.Dispose();
       root = Path.GetDirectoryName(Application.ExecutablePath);
-      Text = "Endpoint Readiness Scanner v" + Version;
+      Text = "Appta Scanner v" + Version;
       using (var stream = typeof(ScannerForm).Assembly.GetManifestResourceStream("EndpointReadinessScanner.AppIcon.ico")) {
-        if (stream == null) throw new InvalidOperationException("No se encontró el icono integrado de APPTA.");
+        if (stream == null) throw new InvalidOperationException("No se encontró el icono integrado de Appta Scanner.");
         using (var resourceIcon = new Icon(stream)) {
           var windowIcon = (Icon)resourceIcon.Clone();
           Icon = windowIcon;
@@ -350,7 +350,7 @@ namespace EndpointReadinessScanner {
       header.Controls.Add(subtitle);
       header.Controls.Add(versionBadge);
       var brandLogos = new[] {
-        CreateBrandLogo("APPTA", "APPTA-logo.png"),
+        CreateBrandLogo("Appta Scanner", "APPTA-logo.png"),
         CreateBrandLogo("Chinalco", "Chinalco-logo.png"),
         CreateBrandLogo("Indra", "Indra-logo.png")
       };
@@ -1373,10 +1373,10 @@ namespace EndpointReadinessScanner {
       foreach (string name in new[] { "Resultado.json", "Resumen.txt", "Auditoria.log", "Reporte.pdf", "Integrity.json" })
         EvidenceStore.RejectLinks(Path.Combine(evidenceFolder, name));
       string final = ScanWorkflow.IsReady(results) ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA";
-      var data = new { ScanId = scanId, Operator = scanOperator, Scanner = new { Name = "Endpoint Readiness Scanner", Version, SHA256 = SecurityPolicy.Hash(File.ReadAllBytes(Application.ExecutablePath)) }, BaselineVersion = baseline.BaselineVersion, BaselineSHA256 = SecurityPolicy.ApprovedBaselineHash(), BaselineTrust = "EmbeddedReleasePin", Device = device, Execution = new { ExecutedBy = Environment.UserDomainName + "\\" + Environment.UserName, Date = started.ToString("yyyy-MM-dd"), Time = started.ToString("HH:mm:ss"), LastCompleted = now.ToString("o"), Revalidations = revalidations }, Results = results, FinalResult = final };
+      var data = new { ScanId = scanId, Operator = scanOperator, Scanner = new { Name = "Appta Scanner", Version, SHA256 = SecurityPolicy.Hash(File.ReadAllBytes(Application.ExecutablePath)) }, BaselineVersion = baseline.BaselineVersion, BaselineSHA256 = SecurityPolicy.ApprovedBaselineHash(), BaselineTrust = "EmbeddedReleasePin", Device = device, Execution = new { ExecutedBy = Environment.UserDomainName + "\\" + Environment.UserName, Date = started.ToString("yyyy-MM-dd"), Time = started.ToString("HH:mm:ss"), LastCompleted = now.ToString("o"), Revalidations = revalidations }, Results = results, FinalResult = final };
       File.WriteAllText(Path.Combine(evidenceFolder, "Resultado.json"), new JavaScriptSerializer().Serialize(data), Encoding.UTF8);
-      File.WriteAllLines(Path.Combine(evidenceFolder, "Resumen.txt"), new[] { "Endpoint Readiness Scanner " + Version, "Equipo: " + device.Hostname, "Marca: " + device.Manufacturer, "Modelo: " + device.Model, "Tipo: " + device.SystemType, "Serial: " + device.Serial, "Cuenta de Windows: " + device.User, "Operador APPTA: " + scanOperator.Name + " <" + scanOperator.Email + ">", "ID operador: " + scanOperator.UserId, "ID revisión: " + scanId, "Fecha Validación: " + device.ValidationDate, "Resultado: " + final, "" }.Concat(results.Select(r => "[" + r.Status + "] " + r.Name + " - " + r.Problem)), Encoding.UTF8);
-      File.WriteAllText(Path.Combine(evidenceFolder, "Auditoria.log"), "ID revisión: " + scanId + "\r\nOperador APPTA: " + scanOperator.Email + "\r\nID operador: " + scanOperator.UserId + "\r\nInicio: " + started.ToString("o") + "\r\nFin: " + DateTime.Now.ToString("s") + "\r\nResultado: " + final, Encoding.UTF8);
+      File.WriteAllLines(Path.Combine(evidenceFolder, "Resumen.txt"), new[] { "Appta Scanner " + Version, "Equipo: " + device.Hostname, "Marca: " + device.Manufacturer, "Modelo: " + device.Model, "Tipo: " + device.SystemType, "Serial: " + device.Serial, "Cuenta de Windows: " + device.User, "Operador Appta Scanner: " + scanOperator.Name + " <" + scanOperator.Email + ">", "ID operador: " + scanOperator.UserId, "ID revisión: " + scanId, "Fecha Validación: " + device.ValidationDate, "Resultado: " + final, "" }.Concat(results.Select(r => "[" + r.Status + "] " + r.Name + " - " + r.Problem)), Encoding.UTF8);
+      File.WriteAllText(Path.Combine(evidenceFolder, "Auditoria.log"), "ID revisión: " + scanId + "\r\nOperador Appta Scanner: " + scanOperator.Email + "\r\nID operador: " + scanOperator.UserId + "\r\nInicio: " + started.ToString("o") + "\r\nFin: " + DateTime.Now.ToString("s") + "\r\nResultado: " + final, Encoding.UTF8);
       pdfPath = Path.Combine(evidenceFolder, "Reporte.pdf");
       PdfReportWriter.Save(pdfPath, device, results, Version, baseline.BaselineVersion, started, now, revalidations, scanOperator, scanId);
       EvidenceStore.Seal(evidenceFolder, Application.ExecutablePath, SecurityPolicy.ApprovedBaselineHash(), baseline.BaselineVersion);

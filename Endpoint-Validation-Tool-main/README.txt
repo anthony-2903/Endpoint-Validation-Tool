@@ -1,4 +1,12 @@
-Appta Scanner v1.6.11
+Appta Scanner v1.6.12
+
+REVISIÓN WI-FI
+La consulta respeta las reglas configuradas: si Windows ya permite verificar el SSID
+y el cifrado y no se exige 802.1X, no solicita información adicional de autenticación.
+Se reconocen WPA3 Enterprise y RsnUseGroup. Las redes MCP_INT_CORP y MCP-INT-TEMP
+siguen aceptadas con seguridad habilitada. Una consulta denegada permanece NO EVALUADO
+cuando impide verificar un requisito; Revisar permisos de ubicación abre Configuración.
+La aplicación no modifica permisos, políticas, conexiones ni contraseñas Wi-Fi.
 
 NOVEDADES DE CONSULTA
 Wi-Fi utiliza primero GetConnectedSsid y la seguridad de la misma interfaz mediante

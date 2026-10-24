@@ -40,13 +40,20 @@ namespace EndpointReadinessScanner {
       return result;
     }
     internal static void ApplySecurity(WifiConnection connection, string authentication, string encryption) {
-      var encrypted = new[] { "Wep", "Wep40", "Wep104", "Tkip", "Ccmp", "WpaUseGroup", "Gcmp", "Gcmp128", "Gcmp256", "Ccmp256" };
+      var encrypted = new[] { "Wep", "Wep40", "Wep104", "Tkip", "Ccmp", "WpaUseGroup", "RsnUseGroup", "Gcmp", "Gcmp128", "Gcmp256", "Ccmp256" };
       connection.SecurityKnown = encryption == "None" || Array.IndexOf(encrypted, encryption) >= 0;
       connection.SecurityEnabled = connection.SecurityKnown && encryption != "None";
-      var enterprise = new[] { "Wpa", "Rsna", "Wpa3", "Wpa3Enterprise192Bits" };
-      var known = new[] { "None", "Open80211", "SharedKey80211", "Wpa", "WpaPsk", "WpaNone", "Rsna", "RsnaPsk", "Wpa3", "Wpa3Sae", "Owe", "Wpa3Enterprise192Bits" };
+      var enterprise = new[] { "Wpa", "Rsna", "Wpa3", "Wpa3Enterprise", "Wpa3Enterprise192Bits" };
+      var known = new[] { "None", "Open80211", "SharedKey80211", "Wpa", "WpaPsk", "WpaNone", "Rsna", "RsnaPsk", "Wpa3", "Wpa3Sae", "Owe", "Wpa3Enterprise", "Wpa3Enterprise192Bits" };
       connection.OneXKnown = Array.IndexOf(known, authentication) >= 0;
       connection.OneXEnabled = Array.IndexOf(enterprise, authentication) >= 0;
+    }
+    internal static bool CanUseProfile(WifiConnection profile, bool requireNativeProfile, bool requireSecurity, bool requireOneX) {
+      // Use the supported SSID-only API when it verifies every configured rule.
+      // An unknown optional authentication type must not trigger a BSSID query.
+      return !requireNativeProfile && profile != null && profile.Error == null && profile.Connected &&
+        profile.Ssid != null && profile.Ssid.Length > 0 && profile.Ssid.Length <= 32 &&
+        (!requireSecurity || profile.SecurityKnown) && (!requireOneX || profile.OneXKnown);
     }
     internal static WifiConnection Match(Guid interfaceId, IList<WifiConnection> profiles) {
       foreach (var profile in profiles)

@@ -7,7 +7,7 @@ using System.Text;
 
 namespace EndpointReadinessScanner {
   internal static class SecurityPolicy {
-    internal const string Version = "1.6.11";
+    internal const string Version = "1.6.12";
     internal static string Hash(byte[] value) {
       using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(value)).Replace("-", "").ToLowerInvariant();
     }

@@ -129,7 +129,7 @@ namespace EndpointReadinessScanner {
 
     static void Verify(uint error) { if (error != 0) throw new Win32Exception((int)error); }
 
-    internal static List<WifiConnection> ReadWifi(bool requireNativeProfile = false) {
+    internal static List<WifiConnection> ReadWifi(bool requireNativeProfile = false, bool requireSecurity = false, bool requireOneX = false) {
       IntPtr handle = IntPtr.Zero, interfaces = IntPtr.Zero;
       try {
         uint version;
@@ -146,7 +146,7 @@ namespace EndpointReadinessScanner {
             Source = "API WLAN", SecurityKnown = false, OneXKnown = false };
           if (info.State == 1) { // wlan_interface_state_connected
             var supported = WifiProfileReader.Match(info.Id, profiles);
-            if (!requireNativeProfile && supported != null && supported.SecurityKnown && supported.OneXKnown) {
+            if (WifiProfileReader.CanUseProfile(supported, requireNativeProfile, requireSecurity, requireOneX)) {
               supported.Name = info.Description; result.Add(supported); continue;
             }
             IntPtr data = IntPtr.Zero;

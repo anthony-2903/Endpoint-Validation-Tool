@@ -96,7 +96,14 @@ static class NativeChecksTests {
         Console.WriteLine("Native antivirus API status: " + NativeSecurityChecks.ReadAntivirus().Status);
         var firewall = (ProtectionCheck)typeof(ScannerForm).GetMethod("GetActiveFirewallInfo", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);
         Console.WriteLine("Native firewall API status: " + firewall.Status);
-        try { var connections = NativeSecurityChecks.ReadWifi(); Console.WriteLine("Native WLAN API adapters: " + connections.Count + "; connected sources: " + string.Join(", ", connections.Where(connection => connection.Connected).Select(connection => connection.Source))); }
+        try {
+          var wifi = config.CorporateWifi;
+          var connections = NativeSecurityChecks.ReadWifi(!string.IsNullOrWhiteSpace(wifi.ProfileName), wifi.RequireSecurity, wifi.RequireOneX);
+          Console.WriteLine("Native WLAN API adapters: " + connections.Count + "; connected: " + connections.Count(connection => connection.Connected) +
+            "; readable connected SSIDs: " + connections.Count(connection => connection.Connected && connection.Error == null && connection.Ssid != null) +
+            "; denied queries: " + connections.Count(connection => connection.ErrorCode == 5) +
+            "; connected sources: " + string.Join(", ", connections.Where(connection => connection.Connected).Select(connection => connection.Source)));
+        }
         catch (Exception e) { Console.WriteLine("Native WLAN API unavailable: " + e.Message); }
       }
       return 0;

@@ -1,6 +1,8 @@
 # Endpoint Validation Tool
 
-Appta Scanner 1.6.11 es una aplicación Windows de consultas de preparación del equipo.
+Appta Scanner 1.6.12 es una aplicación Windows de consultas de preparación del equipo.
+La consulta Wi-Fi verifica los datos exigidos por su configuración, evitando una consulta
+WLAN completa innecesaria. Consulta [Revisión Wi-Fi](docs/WIFI-1.6.12.md).
 La nueva consulta Wi-Fi usa la API de SSID recomendada por Microsoft, Windows Update
 lista título/KB de todas las pendientes e Intel EMA utiliza la versión del servicio instalado.
 Consulta [Wi-Fi, pendientes y EMA](docs/WIFI-UPDATE-EMA-1.6.11.md).

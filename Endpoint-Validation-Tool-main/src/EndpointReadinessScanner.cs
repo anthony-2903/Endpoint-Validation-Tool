@@ -1,4 +1,4 @@
-// Appta Scanner v1.6.11. Native .NET Framework Windows Forms application.
+// Appta Scanner v1.6.12. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -1315,7 +1315,8 @@ namespace EndpointReadinessScanner {
           (string.IsNullOrWhiteSpace(wifi.Ssid) ? new List<string>() : new List<string> { wifi.Ssid }).Concat(wifi.AlternativeSsids ?? new List<string>()).Distinct(StringComparer.Ordinal).ToList();
         if (ssids.Count == 0 || ssids.Count > 8 || ssids.Any(ssid => string.IsNullOrWhiteSpace(ssid) || Encoding.UTF8.GetByteCount(ssid) > 32))
           return Result("Wi-Fi corporativa", "ADVERTENCIA", "SSID corporativo válido definido en Baseline.json", "SSID ausente o inválido.", "Configure un SSID de hasta 32 bytes.", "Revise CorporateWifi.Ssid.");
-        var connections = NativeSecurityChecks.ReadWifi(!string.IsNullOrWhiteSpace(wifi.ProfileName));
+        var connections = NativeSecurityChecks.ReadWifi(requireNativeProfile: !string.IsNullOrWhiteSpace(wifi.ProfileName),
+          requireSecurity: wifi.RequireSecurity, requireOneX: wifi.RequireOneX);
         ProtectionCheck check = NativeSecurityChecks.EvaluateWifi(ssids, connections, wifi.RequireSecurity, wifi.RequireOneX, wifi.ProfileName);
         bool denied = connections.Any(connection => connection.ErrorCode == 5);
         string accepted = string.Join(" / ", ssids);

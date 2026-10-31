@@ -41,6 +41,12 @@ El pin integrado no certifica aprobación de TI: se necesita firma y distribuci�
 La regla `Baseline.json -text` en `.gitattributes` conserva sus bytes exactos al subirlos
 y descargarlos con Git; evita que la conversión CRLF/LF rompa el pin o el empaquetado web.
 
+`CorporateWifi.AllowUnencryptedSsids` enumera excepciones de cifrado para SSID ya
+aceptados y comparados por bytes exactos. La versión 1.6.14 incluye solo `MCP-INT-TEMP`;
+`RequireSecurity=true` se conserva para `MCP_INT_CORP`. La excepción no omite conexión,
+permisos de consulta, 802.1X ni perfil cuando esas reglas se exigen. Se muestra en el
+requisito del control y en el PDF, sin alterar el cifrado detectado de la conexión.
+
 La aprobación de TI es opcional. `RequireCorporateStandard=false` permite completar
 inventarios sin listas/límites corporativos; las restricciones configuradas sí se aplican.
 `WindowsUpdate.RequireFreshCatalog` controla si se exige una consulta de catálogo vigente.

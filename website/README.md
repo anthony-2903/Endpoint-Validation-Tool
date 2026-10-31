@@ -1,5 +1,8 @@
 # Web de APPTA
 
+La descarga 1.6.14 admite `MCP-INT-TEMP` sin cifrado como excepción explícita;
+`MCP_INT_CORP` conserva el cifrado obligatorio. Consulta [Regla Wi-Fi](../docs/WIFI-TEMP-1.6.14.md).
+
 La descarga 1.6.13 corrige el inicio del escaneo y la revalidación desde el EXE solo.
 Usa el baseline integrado cuando no existe un JSON externo; si se suministra uno,
 debe coincidir con esa versión. Consulta [Corrección de descarga](../docs/DESCARGA-EXE-1.6.13.md).

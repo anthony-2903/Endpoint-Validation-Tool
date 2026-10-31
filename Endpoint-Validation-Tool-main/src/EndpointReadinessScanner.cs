@@ -1,4 +1,4 @@
-// Appta Scanner v1.6.13. Native .NET Framework Windows Forms application.
+// Appta Scanner v1.6.14. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -47,7 +47,7 @@ namespace EndpointReadinessScanner {
   public class WindowsUpdateRule { public bool Required { get; set; } public bool RequireNoPendingUpdates { get; set; } public bool RequireNoReboot { get; set; } public string UpdateSource { get; set; } public bool Online { get; set; } public bool RequireFreshCatalog { get; set; } }
 
   /// <summary>Define la red Wi-Fi corporativa requerida.</summary>
-  public class CorporateWifiRule { public bool Required { get; set; } public string Ssid { get; set; } public List<string> AlternativeSsids { get; set; } public bool RequireSecurity { get; set; } public bool RequireOneX { get; set; } public string ProfileName { get; set; } }
+  public class CorporateWifiRule { public bool Required { get; set; } public string Ssid { get; set; } public List<string> AlternativeSsids { get; set; } public List<string> AllowUnencryptedSsids { get; set; } public bool RequireSecurity { get; set; } public bool RequireOneX { get; set; } public string ProfileName { get; set; } }
 
   /// <summary>Archivo Baseline.json deserializado para el escaneo.</summary>
   public class Baseline {
@@ -1311,14 +1311,18 @@ namespace EndpointReadinessScanner {
           return Result("Wi-Fi corporativa", "OK", "Control Wi-Fi no requerido", "Control deshabilitado en Baseline.json.", "", "");
         var ssids = wifi == null ? new List<string>() :
           (string.IsNullOrWhiteSpace(wifi.Ssid) ? new List<string>() : new List<string> { wifi.Ssid }).Concat(wifi.AlternativeSsids ?? new List<string>()).Distinct(StringComparer.Ordinal).ToList();
-        if (ssids.Count == 0 || ssids.Count > 8 || ssids.Any(ssid => string.IsNullOrWhiteSpace(ssid) || Encoding.UTF8.GetByteCount(ssid) > 32))
-          return Result("Wi-Fi corporativa", "ADVERTENCIA", "SSID corporativo válido definido en Baseline.json", "SSID ausente o inválido.", "Configure un SSID de hasta 32 bytes.", "Revise CorporateWifi.Ssid.");
+        string configurationError = NativeSecurityChecks.WifiConfigurationError(ssids, wifi == null ? null : wifi.AllowUnencryptedSsids);
+        if (configurationError != null)
+          return Result("Wi-Fi corporativa", "ADVERTENCIA", "Redes y excepciones de cifrado válidas en Baseline.json", "Configuración Wi-Fi inválida.", configurationError, "Revise CorporateWifi.");
         var connections = NativeSecurityChecks.ReadWifi(requireNativeProfile: !string.IsNullOrWhiteSpace(wifi.ProfileName),
-          requireSecurity: wifi.RequireSecurity, requireOneX: wifi.RequireOneX);
-        ProtectionCheck check = NativeSecurityChecks.EvaluateWifi(ssids, connections, wifi.RequireSecurity, wifi.RequireOneX, wifi.ProfileName);
+          requireSecurity: wifi.RequireSecurity, requireOneX: wifi.RequireOneX, allowUnencryptedSsids: wifi.AllowUnencryptedSsids);
+        ProtectionCheck check = NativeSecurityChecks.EvaluateWifi(ssids, connections, wifi.RequireSecurity, wifi.RequireOneX, wifi.ProfileName, wifi.AllowUnencryptedSsids);
         bool denied = connections.Any(connection => connection.ErrorCode == 5);
         string accepted = string.Join(" / ", ssids);
-        return Result("Wi-Fi corporativa", check.Status, "SSID aceptados (cualquiera): " + accepted + "; seguridad: " + wifi.RequireSecurity + "; 802.1X: " + wifi.RequireOneX + "; perfil: " + (string.IsNullOrWhiteSpace(wifi.ProfileName) ? "sin requisito" : wifi.ProfileName) + ". No acredita VLAN ni identidad del servidor.", check.Details,
+        string encryption = wifi.RequireSecurity ? "Cifrado obligatorio" : "Cifrado no obligatorio";
+        if (wifi.RequireSecurity && wifi.AllowUnencryptedSsids != null && wifi.AllowUnencryptedSsids.Count > 0)
+          encryption += "; excepción permitida sin cifrado: " + string.Join(" / ", wifi.AllowUnencryptedSsids);
+        return Result("Wi-Fi corporativa", check.Status, "SSID aceptados (cualquiera): " + accepted + ". " + encryption + "; 802.1X obligatorio: " + (wifi.RequireOneX ? "Sí" : "No") + "; perfil: " + (string.IsNullOrWhiteSpace(wifi.ProfileName) ? "sin requisito" : wifi.ProfileName) + ". No acredita VLAN ni identidad del servidor.", check.Details,
           check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? (denied ? "Windows denegó la lectura de la conexión (código 5); no fue posible verificar el SSID y su seguridad." : "No se pudo consultar la conexión Wi-Fi.") : "La conexión no cumple el SSID, la seguridad o el perfil configurados.",
           check.Status == "OK" ? "" : check.Status == "NO EVALUADO" ? "Abra Revisar permisos de ubicación: Configuración > Privacidad y seguridad > Ubicación. Revise servicios de ubicación y acceso de aplicaciones de escritorio para la cuenta Windows que ejecuta el escáner. Si está administrado por la organización, consulte al administrador. Después, revalide. Revise también WLAN AutoConfig." : "Conecte el equipo a una red aceptada: " + accepted + ", y vuelva a ejecutar el escaneo.");
       } catch (Exception e) {

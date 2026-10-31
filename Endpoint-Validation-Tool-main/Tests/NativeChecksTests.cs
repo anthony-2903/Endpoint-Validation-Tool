@@ -74,6 +74,7 @@ static class NativeChecksTests {
       total += OperatorAuthTests.Run();
       total += AgentInspectionTests.Run();
       total += MetadataDiagnosticsTests.Run();
+      total += WifiPolicyTests.Run();
       Console.WriteLine("Passed " + total + " regression tests.");
       if (args.Contains("--auth-live")) OperatorAuthTests.Live();
       if (args.Contains("--updates-smoke")) {
@@ -98,7 +99,7 @@ static class NativeChecksTests {
         Console.WriteLine("Native firewall API status: " + firewall.Status);
         try {
           var wifi = config.CorporateWifi;
-          var connections = NativeSecurityChecks.ReadWifi(!string.IsNullOrWhiteSpace(wifi.ProfileName), wifi.RequireSecurity, wifi.RequireOneX);
+          var connections = NativeSecurityChecks.ReadWifi(!string.IsNullOrWhiteSpace(wifi.ProfileName), wifi.RequireSecurity, wifi.RequireOneX, wifi.AllowUnencryptedSsids);
           Console.WriteLine("Native WLAN API adapters: " + connections.Count + "; connected: " + connections.Count(connection => connection.Connected) +
             "; readable connected SSIDs: " + connections.Count(connection => connection.Connected && connection.Error == null && connection.Ssid != null) +
             "; denied queries: " + connections.Count(connection => connection.ErrorCode == 5) +

@@ -58,7 +58,7 @@ static class AgentInspectionTests {
     wifi.Ssid = Encoding.UTF8.GetBytes("MCP_INT_CORP");
     Assert(NativeSecurityChecks.EvaluateWifi(names, new[] { wifi }, true).Status == "OK", "The original corporate Wi-Fi remains accepted");
     wifi.Ssid = Encoding.UTF8.GetBytes("MCP-INT-TEMP"); wifi.SecurityEnabled = false;
-    Assert(NativeSecurityChecks.EvaluateWifi(names, new[] { wifi }, true).Status == "FALLA", "The alternative SSID does not waive the required connection security");
+    Assert(NativeSecurityChecks.EvaluateWifi(names, new[] { wifi }, true).Status == "FALLA", "An alternative without an explicit exception still requires connection security");
     wifi.SecurityEnabled = true; wifi.Connected = false;
     Assert(NativeSecurityChecks.EvaluateWifi(names, new[] { wifi }, true).Status == "FALLA", "An alternative saved or disconnected network cannot pass");
     wifi.Connected = true; wifi.Ssid = Encoding.UTF8.GetBytes("mcp-int-temp");

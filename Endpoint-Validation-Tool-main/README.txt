@@ -1,4 +1,10 @@
-Appta Scanner v1.6.13
+Appta Scanner v1.6.14
+
+REGLA DE LA RED TEMPORAL
+MCP-INT-TEMP se acepta con conexión activa aunque no tenga cifrado.
+MCP_INT_CORP conserva el cifrado obligatorio. La excepción es solo para el nombre
+exacto MCP-INT-TEMP; otras redes o perfiles guardados sin conexión no se aprueban.
+El detalle y el PDF muestran la excepción y el cifrado realmente informado por Windows.
 
 DESCARGA EN UN SOLO EXE
 El escaneo y la revalidación usan la configuración integrada cuando no hay un
@@ -10,7 +16,7 @@ REVISIÓN WI-FI
 La consulta respeta las reglas configuradas: si Windows ya permite verificar el SSID
 y el cifrado y no se exige 802.1X, no solicita información adicional de autenticación.
 Se reconocen WPA3 Enterprise y RsnUseGroup. Las redes MCP_INT_CORP y MCP-INT-TEMP
-siguen aceptadas con seguridad habilitada. Una consulta denegada permanece NO EVALUADO
+siguen aceptadas; CORP exige cifrado y TEMP tiene una excepción explícita. Una consulta denegada permanece NO EVALUADO
 cuando impide verificar un requisito; Revisar permisos de ubicación abre Configuración.
 La aplicación no modifica permisos, políticas, conexiones ni contraseñas Wi-Fi.
 
@@ -32,7 +38,7 @@ y su registro de producto documentado, aunque no exista una entrada de desinstal
 El detalle muestra el origen del inventario y el servicio realmente encontrado.
 Un inventario inaccesible se marca NO EVALUADO, sin afirmar que el agente esté ausente.
 Un servicio requerido detenido sigue impidiendo aprobar el control.
-Wi-Fi acepta MCP_INT_CORP o MCP-INT-TEMP, con conexión activa y seguridad habilitada.
+Wi-Fi acepta MCP_INT_CORP con cifrado o MCP-INT-TEMP con o sin cifrado, siempre con conexión activa.
 Los requisitos de perfil y 802.1X se mantienen según la configuración del baseline.
 
 IDENTIFICACIÓN DEL OPERADOR

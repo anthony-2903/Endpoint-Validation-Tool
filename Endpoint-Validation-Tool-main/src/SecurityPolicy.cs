@@ -7,7 +7,7 @@ using System.Text;
 
 namespace EndpointReadinessScanner {
   internal static class SecurityPolicy {
-    internal const string Version = "1.6.13";
+    internal const string Version = "1.6.14";
     internal static string Hash(byte[] value) {
       using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(value)).Replace("-", "").ToLowerInvariant();
     }
@@ -41,6 +41,12 @@ namespace EndpointReadinessScanner {
         throw new InvalidOperationException("Fuente de Windows Update inválida.");
       if (value.ScanTimeoutSeconds < 5 || value.ScanTimeoutSeconds > 300) throw new InvalidOperationException("ScanTimeoutSeconds debe estar entre 5 y 300.");
       ValidateRules(value.SecurityAgents, "agentes"); ValidateRules(value.RequiredSoftware, "software");
+      var wifi = value.CorporateWifi;
+      if (wifi != null && wifi.AllowUnencryptedSsids != null && wifi.AllowUnencryptedSsids.Count > 0) {
+        var accepted = new[] { wifi.Ssid }.Concat(wifi.AlternativeSsids ?? new List<string>()).Where(ssid => !string.IsNullOrWhiteSpace(ssid)).Distinct(StringComparer.Ordinal).ToList();
+        string error = NativeSecurityChecks.WifiConfigurationError(accepted, wifi.AllowUnencryptedSsids);
+        if (error != null) throw new InvalidOperationException(error);
+      }
       if (value.LocalAdministrators != null && value.LocalAdministrators.AllowedMembers != null && value.LocalAdministrators.AllowedMembers.Any(string.IsNullOrWhiteSpace))
         throw new InvalidOperationException("AllowedMembers contiene un miembro vacío.");
     }

@@ -67,20 +67,33 @@ namespace EndpointReadinessScanner {
       return new ProtectionCheck(disabled ? "FALLA" : "OK", "Perfiles en uso: " + string.Join(", ", details));
     }
 
-    internal static ProtectionCheck EvaluateWifi(string requiredSsid, IList<WifiConnection> connections, bool requireSecurity = false, bool requireOneX = false, string profileName = null) {
-      return EvaluateWifi(new[] { requiredSsid }, connections, requireSecurity, requireOneX, profileName);
+    internal static string WifiConfigurationError(IList<string> acceptedSsids, IList<string> allowUnencryptedSsids) {
+      if (acceptedSsids == null || acceptedSsids.Count == 0 || acceptedSsids.Count > 8 || acceptedSsids.Any(ssid => string.IsNullOrWhiteSpace(ssid) || Encoding.UTF8.GetByteCount(ssid) > 32))
+        return "Lista de SSID aprobados inválida.";
+      if (allowUnencryptedSsids != null && (allowUnencryptedSsids.Count > 8 ||
+          allowUnencryptedSsids.Any(ssid => string.IsNullOrWhiteSpace(ssid) || !acceptedSsids.Contains(ssid, StringComparer.Ordinal)) ||
+          allowUnencryptedSsids.Distinct(StringComparer.Ordinal).Count() != allowUnencryptedSsids.Count))
+        return "Las excepciones de cifrado deben ser SSID aceptados, exactos y sin duplicados.";
+      return null;
     }
-    internal static ProtectionCheck EvaluateWifi(IList<string> acceptedSsids, IList<WifiConnection> connections, bool requireSecurity = false, bool requireOneX = false, string profileName = null) {
-      if (acceptedSsids == null || acceptedSsids.Count == 0 || acceptedSsids.Any(ssid => string.IsNullOrWhiteSpace(ssid) || Encoding.UTF8.GetByteCount(ssid) > 32))
-        return new ProtectionCheck("NO EVALUADO", "Lista de SSID aprobados inválida.");
+    internal static bool RequiresWifiSecurity(byte[] ssid, bool requireSecurity, IList<string> allowUnencryptedSsids) {
+      return requireSecurity && (ssid == null || allowUnencryptedSsids == null ||
+        !allowUnencryptedSsids.Any(name => !string.IsNullOrWhiteSpace(name) && ssid.SequenceEqual(Encoding.UTF8.GetBytes(name))));
+    }
+    internal static ProtectionCheck EvaluateWifi(string requiredSsid, IList<WifiConnection> connections, bool requireSecurity = false, bool requireOneX = false, string profileName = null, IList<string> allowUnencryptedSsids = null) {
+      return EvaluateWifi(new[] { requiredSsid }, connections, requireSecurity, requireOneX, profileName, allowUnencryptedSsids);
+    }
+    internal static ProtectionCheck EvaluateWifi(IList<string> acceptedSsids, IList<WifiConnection> connections, bool requireSecurity = false, bool requireOneX = false, string profileName = null, IList<string> allowUnencryptedSsids = null) {
+      string configurationError = WifiConfigurationError(acceptedSsids, allowUnencryptedSsids);
+      if (configurationError != null) return new ProtectionCheck("NO EVALUADO", configurationError);
       if (connections == null) return new ProtectionCheck("NO EVALUADO", "No se pudieron consultar las interfaces Wi-Fi.");
       var expected = acceptedSsids.Select(Encoding.UTF8.GetBytes).ToList();
       var details = connections.Select(c => "Interfaz: " + c.Name + " | Estado: " +
         (c.Error != null ? "NO EVALUADO (" + c.Error + ")" : c.Connected ? "Conectado" : "No conectado") +
         " | SSID: " + (c.Connected && c.Ssid != null ? Encoding.UTF8.GetString(c.Ssid) : "No disponible") + " | Seguridad: " + (c.Error == null && c.SecurityKnown ? c.SecurityEnabled.ToString() : "No disponible") + " | 802.1X: " + (c.Error == null && c.OneXKnown ? c.OneXEnabled.ToString() : "No disponible") + " | Perfil: " + c.ProfileName + " | Fuente: " + (c.Source ?? "API WLAN")).ToList();
       string detected = details.Count == 0 ? "No se detectaron interfaces Wi-Fi." : string.Join("\r\n", details);
-      bool match = connections.Any(c => c.Error == null && c.Connected && c.Ssid != null && expected.Any(ssid => c.Ssid.SequenceEqual(ssid)) && (!requireSecurity || (c.SecurityKnown && c.SecurityEnabled)) && (!requireOneX || (c.OneXKnown && c.OneXEnabled)) && (string.IsNullOrWhiteSpace(profileName) || string.Equals(c.ProfileName, profileName, StringComparison.Ordinal)));
-      bool unknown = connections.Any(c => c.Error != null || (c.Connected && c.Ssid != null && expected.Any(ssid => c.Ssid.SequenceEqual(ssid)) && ((requireSecurity && !c.SecurityKnown) || (requireOneX && !c.OneXKnown))));
+      bool match = connections.Any(c => c.Error == null && c.Connected && c.Ssid != null && expected.Any(ssid => c.Ssid.SequenceEqual(ssid)) && (!RequiresWifiSecurity(c.Ssid, requireSecurity, allowUnencryptedSsids) || (c.SecurityKnown && c.SecurityEnabled)) && (!requireOneX || (c.OneXKnown && c.OneXEnabled)) && (string.IsNullOrWhiteSpace(profileName) || string.Equals(c.ProfileName, profileName, StringComparison.Ordinal)));
+      bool unknown = connections.Any(c => c.Error != null || (c.Connected && c.Ssid != null && expected.Any(ssid => c.Ssid.SequenceEqual(ssid)) && ((RequiresWifiSecurity(c.Ssid, requireSecurity, allowUnencryptedSsids) && !c.SecurityKnown) || (requireOneX && !c.OneXKnown))));
       return new ProtectionCheck(match ? "OK" : unknown ? "NO EVALUADO" : "FALLA", detected);
     }
 
@@ -129,7 +142,7 @@ namespace EndpointReadinessScanner {
 
     static void Verify(uint error) { if (error != 0) throw new Win32Exception((int)error); }
 
-    internal static List<WifiConnection> ReadWifi(bool requireNativeProfile = false, bool requireSecurity = false, bool requireOneX = false) {
+    internal static List<WifiConnection> ReadWifi(bool requireNativeProfile = false, bool requireSecurity = false, bool requireOneX = false, IList<string> allowUnencryptedSsids = null) {
       IntPtr handle = IntPtr.Zero, interfaces = IntPtr.Zero;
       try {
         uint version;
@@ -146,7 +159,8 @@ namespace EndpointReadinessScanner {
             Source = "API WLAN", SecurityKnown = false, OneXKnown = false };
           if (info.State == 1) { // wlan_interface_state_connected
             var supported = WifiProfileReader.Match(info.Id, profiles);
-            if (WifiProfileReader.CanUseProfile(supported, requireNativeProfile, requireSecurity, requireOneX)) {
+            bool profileNeedsSecurity = RequiresWifiSecurity(supported == null ? null : supported.Ssid, requireSecurity, allowUnencryptedSsids);
+            if (WifiProfileReader.CanUseProfile(supported, requireNativeProfile, profileNeedsSecurity, requireOneX)) {
               supported.Name = info.Description; result.Add(supported); continue;
             }
             IntPtr data = IntPtr.Zero;

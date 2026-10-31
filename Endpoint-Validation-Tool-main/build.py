@@ -54,7 +54,7 @@ if args.test or args.native_smoke or args.updates_smoke or args.auth_live or arg
     with tempfile.TemporaryDirectory(prefix='EndpointScannerTests_') as folder:
         output = Path(folder) / 'Tests.exe'
         subprocess.run(common + ['/target:exe', '/main:NativeChecksTests', '/out:' + str(output)]
-                       + sources + [str(ROOT / 'Tests' / name) for name in ['NativeChecksTests.cs', 'ScanVoiceTests.cs', 'WorkflowTests.cs', 'SecurityTests.cs', 'OperatorAuthTests.cs', 'AgentInspectionTests.cs', 'MetadataDiagnosticsTests.cs']], cwd=ROOT, check=True)
+                       + sources + [str(ROOT / 'Tests' / name) for name in ['NativeChecksTests.cs', 'ScanVoiceTests.cs', 'WorkflowTests.cs', 'SecurityTests.cs', 'OperatorAuthTests.cs', 'AgentInspectionTests.cs', 'MetadataDiagnosticsTests.cs', 'WifiPolicyTests.cs']], cwd=ROOT, check=True)
         command = [str(output)] + (['--native-smoke'] if args.native_smoke else [])
         if args.auth_live:
             command += ['--auth-live']

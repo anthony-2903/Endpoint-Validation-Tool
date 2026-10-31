@@ -1,6 +1,8 @@
 # Endpoint Validation Tool
 
-Appta Scanner 1.6.13 es una aplicación Windows de consultas de preparación del equipo.
+Appta Scanner 1.6.14 es una aplicación Windows de consultas de preparación del equipo.
+La red `MCP-INT-TEMP` se acepta con o sin cifrado; `MCP_INT_CORP` mantiene cifrado
+obligatorio. Consulta [Regla de Wi-Fi temporal](docs/WIFI-TEMP-1.6.14.md).
 El EXE descargado puede iniciar el escaneo y revalidar sin un `Baseline.json` externo:
 utiliza la configuración integrada de su versión. Consulta [Corrección de descarga](docs/DESCARGA-EXE-1.6.13.md).
 La consulta Wi-Fi verifica los datos exigidos por su configuración, evitando una consulta

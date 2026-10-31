@@ -1,4 +1,10 @@
-Appta Scanner v1.6.12
+Appta Scanner v1.6.13
+
+DESCARGA EN UN SOLO EXE
+El escaneo y la revalidación usan la configuración integrada cuando no hay un
+Baseline.json junto al ejecutable. Puede abrir el EXE descargado sin archivos adicionales.
+Si hay un Baseline.json externo, debe coincidir exactamente con esta versión.
+Una configuración externa modificada, de otra versión o ilegible impide continuar.
 
 REVISIÓN WI-FI
 La consulta respeta las reglas configuradas: si Windows ya permite verificar el SSID

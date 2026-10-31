@@ -9,6 +9,7 @@ static class SecurityTests {
   static int total;
   static void Assert(bool value, string name) { total++; if (!value) throw new Exception("FAIL: " + name); Console.WriteLine("PASS: " + name); }
   internal static int Run() {
+    TestStandaloneBaseline();
     Assert(StartupAccess.GetDenialReason(delegate { return true; }) == null, "An administrative process may start without a specific account name requirement");
     Assert(StartupAccess.GetDenialReason(delegate { return false; }) != null, "A process without administrator privileges is denied before scanning");
     Assert(StartupAccess.GetDenialReason(delegate { throw new InvalidOperationException("Token query failed"); }).Contains("Acceso bloqueado"), "An unavailable privilege check denies access instead of allowing scanning");
@@ -115,5 +116,40 @@ static class SecurityTests {
     Assert(slow.Status == "NO EVALUADO", "Timeout cannot produce a green result");
     System.Threading.Thread.Sleep(300); ScanWorkflow.EnsureIdle();
     return total;
+  }
+  static void TestStandaloneBaseline() {
+    string folder = Path.Combine(Path.GetTempPath(), "ApptaStandaloneBaseline_" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(folder);
+    string path = Path.Combine(folder, "Baseline.json");
+    try {
+      byte[] embedded = SecurityPolicy.EmbeddedBaseline();
+      byte[] standalone = SecurityPolicy.ReadBaseline(folder);
+      Assert(standalone.SequenceEqual(embedded), "EXE-only download loads its embedded baseline without an external JSON");
+      var baseline = new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<Baseline>(System.Text.Encoding.UTF8.GetString(standalone).TrimStart('\ufeff'));
+      SecurityPolicy.Validate(baseline);
+      Assert(baseline.BaselineVersion == SecurityPolicy.Version && SecurityPolicy.Hash(standalone) == SecurityPolicy.ApprovedBaselineHash(), "Standalone configuration belongs to this release and passes its original validation");
+      Assert(!File.Exists(path), "Loading the standalone baseline does not create files in the download folder");
+      File.WriteAllBytes(path, embedded);
+      Assert(SecurityPolicy.ReadBaseline(folder).SequenceEqual(embedded), "An exact external release baseline remains supported");
+      File.WriteAllBytes(path, embedded.Concat(new byte[] { 32 }).ToArray());
+      bool rejected = false;
+      try { SecurityPolicy.ReadBaseline(folder); } catch (InvalidOperationException) { rejected = true; }
+      Assert(rejected, "A modified external baseline is rejected instead of being silently replaced");
+      File.WriteAllText(path, System.Text.Encoding.UTF8.GetString(embedded).Replace(SecurityPolicy.Version, "0.0.0"));
+      rejected = false;
+      try { SecurityPolicy.ReadBaseline(folder); } catch (InvalidOperationException) { rejected = true; }
+      Assert(rejected, "An external baseline from another release cannot override the embedded rules");
+      File.WriteAllBytes(path, embedded);
+      using (var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None)) {
+        rejected = false;
+        try { SecurityPolicy.ReadBaseline(folder); } catch (IOException) { rejected = true; }
+        Assert(rejected, "An unreadable external baseline remains an error instead of silently falling back");
+      }
+      File.Delete(path);
+      byte[] revalidation = SecurityPolicy.ReadBaseline(folder);
+      var device = new Device { Hostname = "BASELINE-TEST", Serial = "SIMULATED" };
+      ScanWorkflow.ValidateRevalidationContext(System.Text.Encoding.UTF8.GetString(standalone), System.Text.Encoding.UTF8.GetString(revalidation), device, device);
+      Assert(revalidation.SequenceEqual(standalone) && !File.Exists(path), "Revalidation uses the same embedded configuration when the downloaded EXE has no companion files");
+    } finally { Directory.Delete(folder, true); }
   }
 }

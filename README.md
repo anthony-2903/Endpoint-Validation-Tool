@@ -1,6 +1,8 @@
 # Endpoint Validation Tool
 
-Appta Scanner 1.6.12 es una aplicación Windows de consultas de preparación del equipo.
+Appta Scanner 1.6.13 es una aplicación Windows de consultas de preparación del equipo.
+El EXE descargado puede iniciar el escaneo y revalidar sin un `Baseline.json` externo:
+utiliza la configuración integrada de su versión. Consulta [Corrección de descarga](docs/DESCARGA-EXE-1.6.13.md).
 La consulta Wi-Fi verifica los datos exigidos por su configuración, evitando una consulta
 WLAN completa innecesaria. Consulta [Revisión Wi-Fi](docs/WIFI-1.6.12.md).
 La nueva consulta Wi-Fi usa la API de SSID recomendada por Microsoft, Windows Update
@@ -52,7 +54,7 @@ Los reportes se generan en `%LOCALAPPDATA%\ApptaScanner\Evidence`, con
 historial por validación. Los logs están en la misma raíz de datos. No se incluyen en el ZIP.
 
 Las comparaciones corporativas y las versiones mínimas son opcionales por defecto. El ejecutable
-verifica que el baseline externo coincida con el integrado; para cambiarlo se debe recompilar
+utiliza el baseline integrado si no hay archivo externo, y exige coincidencia si lo hay; para cambiarlo se debe recompilar
 una nueva versión. Integrarlo no demuestra que TI lo haya aprobado ni reemplaza la firma.
 El código del configurador web personalizado se conserva oculto: sus ZIP modificados no son
 compatibles con este control del baseline.

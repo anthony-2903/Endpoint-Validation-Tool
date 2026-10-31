@@ -7,15 +7,27 @@ using System.Text;
 
 namespace EndpointReadinessScanner {
   internal static class SecurityPolicy {
-    internal const string Version = "1.6.12";
+    internal const string Version = "1.6.13";
     internal static string Hash(byte[] value) {
       using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(value)).Replace("-", "").ToLowerInvariant();
     }
-    internal static string ApprovedBaselineHash() {
+    internal static byte[] EmbeddedBaseline() {
       using (var stream = typeof(SecurityPolicy).Assembly.GetManifestResourceStream("EndpointReadinessScanner.ApprovedBaseline.json")) {
         if (stream == null) throw new InvalidOperationException("La compilación no contiene su baseline integrado.");
-        using (var data = new MemoryStream()) { stream.CopyTo(data); return Hash(data.ToArray()); }
+        using (var data = new MemoryStream()) { stream.CopyTo(data); return data.ToArray(); }
       }
+    }
+    internal static string ApprovedBaselineHash() { return Hash(EmbeddedBaseline()); }
+    internal static byte[] ReadBaseline(string applicationDirectory) {
+      byte[] embedded = EmbeddedBaseline();
+      byte[] bytes;
+      try { bytes = File.ReadAllBytes(Path.Combine(applicationDirectory, "Baseline.json")); }
+      catch (FileNotFoundException) { return embedded; }
+      catch (DirectoryNotFoundException) { return embedded; }
+      // A supplied file must match the release. Permission and I/O failures must
+      // remain visible rather than silently ignoring an unreadable configuration.
+      VerifyBaseline(bytes, Hash(embedded));
+      return bytes;
     }
     internal static void VerifyBaseline(byte[] bytes, string approvedHash) {
       if (!string.Equals(Hash(bytes), approvedHash, StringComparison.Ordinal))

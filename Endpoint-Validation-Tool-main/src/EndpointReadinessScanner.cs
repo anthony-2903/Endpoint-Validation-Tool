@@ -1,4 +1,4 @@
-// Appta Scanner v1.6.12. Native .NET Framework Windows Forms application.
+// Appta Scanner v1.6.13. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -749,9 +749,7 @@ namespace EndpointReadinessScanner {
         started = DateTime.Now;
         SetFinal("ESCANEANDO EQUIPO...", Color.DarkGoldenrod);
 
-        string path = Path.Combine(root, "Baseline.json");
-        if (!File.Exists(path)) throw new Exception("No existe Baseline.json.");
-        var baselineBytes = File.ReadAllBytes(path);
+        var baselineBytes = SecurityPolicy.ReadBaseline(root);
         SecurityPolicy.VerifyBaseline(baselineBytes, SecurityPolicy.ApprovedBaselineHash());
         baselineSnapshot = Encoding.UTF8.GetString(baselineBytes).TrimStart('\ufeff');
         baseline = new JavaScriptSerializer().Deserialize<Baseline>(baselineSnapshot);
@@ -818,7 +816,7 @@ namespace EndpointReadinessScanner {
       try {
         await VerifyOperator(true);
         ScanWorkflow.EnsureIdle();
-        byte[] currentBytes = File.ReadAllBytes(Path.Combine(root, "Baseline.json"));
+        byte[] currentBytes = SecurityPolicy.ReadBaseline(root);
         SecurityPolicy.VerifyBaseline(currentBytes, SecurityPolicy.ApprovedBaselineHash());
         string currentBaseline = Encoding.UTF8.GetString(currentBytes).TrimStart('\ufeff');
         Device currentDevice = await Task.Run(() => GetDevice());

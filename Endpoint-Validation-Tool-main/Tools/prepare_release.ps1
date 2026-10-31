@@ -23,6 +23,7 @@ Push-Location -LiteralPath $scannerRepository
 try {
     Invoke-ScannerBuildStep -ScannerCommand $scannerPython.Source -ScannerArguments @('Endpoint-Validation-Tool-main/build.py', '--test')
     Invoke-ScannerBuildStep -ScannerCommand $scannerPython.Source -ScannerArguments @('Endpoint-Validation-Tool-main/build.py')
+    Invoke-ScannerBuildStep -ScannerCommand $scannerPython.Source -ScannerArguments @('Tools/Diagnostics/check_standalone_release.py')
     if ($Thumbprint) {
         $scannerSignParameters = @{ Thumbprint = $Thumbprint; Executable = $scannerExecutable }
         if ($TimestampServer) { $scannerSignParameters.TimestampServer = $TimestampServer }

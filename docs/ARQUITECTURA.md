@@ -33,8 +33,10 @@ y un helper limitado es una mejora de arquitectura pendiente. La apertura de PDF
 no busca ejecutables en carpetas de usuario ni hereda la elevación del escáner.
 Si no consigue delegar al escritorio, informa la ruta para apertura manual.
 
-`Baseline.json` externo debe coincidir byte a byte, por SHA-256, con el recurso de la
-compilación antes de escanear. Para cambiar requisitos se genera una nueva compilación.
+Si no hay `Baseline.json` externo, el escaneo y la revalidación utilizan el recurso
+integrado de la compilación. Si se proporciona un JSON externo, debe coincidir byte
+a byte, por SHA-256, con ese recurso. Un archivo externo ilegible o alterado bloquea
+la operación. Para cambiar requisitos se genera una nueva compilación.
 El pin integrado no certifica aprobación de TI: se necesita firma y distribución protegida.
 La regla `Baseline.json -text` en `.gitattributes` conserva sus bytes exactos al subirlos
 y descargarlos con Git; evita que la conversión CRLF/LF rompa el pin o el empaquetado web.

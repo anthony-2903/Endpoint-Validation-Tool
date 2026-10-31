@@ -1,5 +1,9 @@
 # Web de APPTA
 
+La descarga 1.6.13 corrige el inicio del escaneo y la revalidación desde el EXE solo.
+Usa el baseline integrado cuando no existe un JSON externo; si se suministra uno,
+debe coincidir con esa versión. Consulta [Corrección de descarga](../docs/DESCARGA-EXE-1.6.13.md).
+
 La descarga actual 1.6.11 mejora Wi-Fi, lista las actualizaciones pendientes con títulos
 y KB e identifica la versión del servicio EMA instalado. Consulta [Detalles](../docs/WIFI-UPDATE-EMA-1.6.11.md).
 
@@ -64,6 +68,8 @@ Los logos originales de APPTA se guardan en `Assets`. El símbolo `icon-Appta.pn
 
 La descarga principal publica un EXE `ApptaScanner.exe` generado desde
 `Endpoint-Validation-Tool-main`, con `Baseline.json` integrado en sus recursos.
+No requiere descargar ese JSON por separado. Si el operador proporciona uno junto al
+EXE, el escritorio comprueba que sea idéntico al integrado antes de escanear o revalidar.
 No incluye Evidence ni Logs. La web ofrece la guía y el SHA-256 del ejecutable.
 
 `npm run build` genera el EXE antes de exportar la web. El nombre incluye la

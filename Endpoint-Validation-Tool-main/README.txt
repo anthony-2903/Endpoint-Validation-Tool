@@ -1,4 +1,13 @@
-Appta Scanner v1.6.14
+Appta Scanner v1.6.15
+
+ADMINISTRADORES LOCALES
+Solo se admiten cuentas locales de usuario en el grupo Administradores.
+La cuenta local 4dm0ns1t3 debe existir y pertenecer directamente a ese grupo.
+Una cuenta o grupo de dominio hace fallar el control, aunque tenga el mismo nombre
+que una cuenta local. La comprobación utiliza los SID que informa Windows.
+Si no se puede completar la consulta o identificar un miembro, no se aprueba el control.
+Se admiten otras cuentas locales salvo que se configure además una lista permitida.
+APPTA solo consulta: no crea usuarios ni cambia pertenencias o privilegios.
 
 REGLA DE LA RED TEMPORAL
 MCP-INT-TEMP se acepta con conexión activa aunque no tenga cifrado.
@@ -61,8 +70,9 @@ No se cargan los resultados del equipo ni el PDF a Supabase; se conservan localm
 
 ESTADO: VALIDACIÓN SEGÚN LAS REGLAS CONFIGURADAS
 La aprobación de TI es opcional y no es un requisito para obtener OK o APTO.
-RequireCorporateStandard=false permite inventariar administradores y Windows sin límites
-corporativos y comprobar agentes instalados y activos sin exigir una versión mínima.
+RequireCorporateStandard=false permite inventariar Windows sin límites corporativos y
+comprobar agentes sin exigir una versión mínima. La regla local de Administradores
+y la presencia de 4dm0ns1t3 siguen siendo obligatorias en esta versión.
 OK y APTO describen el cumplimiento de las reglas configuradas, no una homologación de TI.
 
 EJECUCIÓN

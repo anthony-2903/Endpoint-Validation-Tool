@@ -38,6 +38,15 @@ integrado de la compilación. Si se proporciona un JSON externo, debe coincidir 
 a byte, por SHA-256, con ese recurso. Un archivo externo ilegible o alterado bloquea
 la operación. Para cambiar requisitos se genera una nueva compilación.
 El pin integrado no certifica aprobación de TI: se necesita firma y distribución protegida.
+
+En 1.6.15, `LocalAdministrators.RequireLocalAccountsOnly=true` restringe los miembros
+directos de Administradores a usuarios del SAM local. `RequiredLocalUsers` exige que
+`4dm0ns1t3` exista como cuenta local y pertenezca al grupo. Estas reglas se aplican
+aunque `AllowedMembers` esté vacío y `RequireCorporateStandard=false`.
+`LocalAdminInspection` localiza el grupo por SID S-1-5-32-544 y enumera sus miembros
+mediante NetLocalGroupGetMembers, incluyendo grupos y SID sin resolver. Los SID se
+comparan con Win32_UserAccount filtrado por LocalAccount=True. No se usa el prefijo
+del nombre como prueba de origen y no se modifica la pertenencia a ningún grupo.
 La regla `Baseline.json -text` en `.gitattributes` conserva sus bytes exactos al subirlos
 y descargarlos con Git; evita que la conversión CRLF/LF rompa el pin o el empaquetado web.
 

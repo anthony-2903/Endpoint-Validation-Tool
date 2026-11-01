@@ -6,7 +6,7 @@ import SiteBackground from "../components/SiteBackground";
 import SupabaseAccount from "../components/SupabaseAccount";
 
 const controls = [
-  [Users, "Administradores locales", "Inventaría los miembros del grupo y los compara si existe una lista configurada."],
+  [Users, "Administradores locales", "Exige cuentas locales en Administradores y la cuenta de soporte requerida como administradora."],
   [LockKeyhole, "BitLocker", "Comprueba el cifrado del disco y su estado de protección."],
   [ShieldCheck, "Agentes de seguridad", "Revisa los agentes, el antivirus y los perfiles de firewall en uso."],
   [PackageCheck, "Software base", "Verifica las aplicaciones requeridas y las versiones mínimas configuradas."],

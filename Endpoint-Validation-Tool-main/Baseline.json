@@ -1,7 +1,9 @@
 {
-  "BaselineVersion": "1.6.14",
+  "BaselineVersion": "1.6.15",
   "LocalAdministrators": {
-    "AllowedMembers": []
+    "AllowedMembers": [],
+    "RequireLocalAccountsOnly": true,
+    "RequiredLocalUsers": ["4dm0ns1t3"]
   },
   "BitLocker": {
     "Required": true,

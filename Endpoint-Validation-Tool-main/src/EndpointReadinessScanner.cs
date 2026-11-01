@@ -1,4 +1,4 @@
-// Appta Scanner v1.6.14. Native .NET Framework Windows Forms application.
+// Appta Scanner v1.6.15. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -35,7 +35,7 @@ namespace EndpointReadinessScanner {
   }
 
   /// <summary>Miembros permitidos del grupo local Administradores.</summary>
-  public class AdminRule { public List<string> AllowedMembers { get; set; } }
+  public class AdminRule { public List<string> AllowedMembers { get; set; } public bool RequireLocalAccountsOnly { get; set; } public List<string> RequiredLocalUsers { get; set; } }
 
   /// <summary>Parámetros esperados para BitLocker.</summary>
   public class BitLockerRule { public bool Required { get; set; } public int MinimumEncryptionPercentage { get; set; } public bool RequireProtection { get; set; } }
@@ -1036,34 +1036,17 @@ namespace EndpointReadinessScanner {
 
     ScanResult CheckAdmins() {
       try {
-        var allowed = baseline.LocalAdministrators == null ? null : baseline.LocalAdministrators.AllowedMembers;
-        string groupPath = null;
-        using (var groups = new ManagementObjectSearcher("SELECT * FROM Win32_Group WHERE SID='S-1-5-32-544'"))
-          foreach (ManagementObject g in groups.Get()) { groupPath = g.Path.RelativePath; break; }
-        if (string.IsNullOrWhiteSpace(groupPath)) throw new Exception("No se encontró el grupo local con SID S-1-5-32-544.");
-        var members = new List<string>();
-        using (var s = new ManagementObjectSearcher("ASSOCIATORS OF {" + groupPath + "} WHERE AssocClass=Win32_GroupUser Role=GroupComponent"))
-          foreach (ManagementObject o in s.Get()) members.Add((o["Domain"] ?? "") + "\\" + (o["Name"] ?? ""));
-        List<string> localAdmins = new List<string>(), localUsers = new List<string>();
-        using (var users = new ManagementObjectSearcher("SELECT Name,Disabled FROM Win32_UserAccount WHERE LocalAccount=True"))
-          foreach (ManagementObject user in users.Get()) {
-            string account = Environment.MachineName + "\\" + user["Name"];
-            string text = "- " + account + (Convert.ToBoolean(user["Disabled"]) ? " (deshabilitado)" : "");
-            if (members.Contains(account, StringComparer.OrdinalIgnoreCase)) localAdmins.Add(text); else localUsers.Add(text);
-          }
-        var detected = new List<string> { "CUENTAS LOCALES ADMINISTRADORAS:" };
-        if (localAdmins.Any()) detected.AddRange(localAdmins); else detected.Add("- Ninguna");
-        detected.Add(""); detected.Add("CUENTAS LOCALES SIN PRIVILEGIOS ADMINISTRATIVOS:");
-        if (localUsers.Any()) detected.AddRange(localUsers); else detected.Add("- Ninguna");
-        var nonLocalAdmins = members.Where(m => !m.StartsWith(Environment.MachineName + "\\", StringComparison.OrdinalIgnoreCase)).ToList();
-        if (nonLocalAdmins.Any()) { detected.Add(""); detected.Add("MIEMBROS DE DOMINIO CON PRIVILEGIOS ADMINISTRATIVOS:"); foreach (string member in nonLocalAdmins) detected.Add("- " + member); }
-        string details = string.Join("\r\n", detected);
-        var check = SecurityPolicy.EvaluateAdmins(allowed, members, baseline.RequireCorporateStandard);
-        string expected = allowed != null && allowed.Count > 0 ? "Solo: " + string.Join(", ", allowed) : "Inventariar administradores; comparación opcional salvo configuración estricta";
-        return Result("Administradores locales", check.Status, expected, details + "\r\n\r\n" + check.Details,
+        var inventory = LocalAdminInspection.Read(baseline.ScanTimeoutSeconds);
+        var rule = baseline.LocalAdministrators;
+        var check = LocalAdminInspection.Evaluate(rule, inventory, baseline.RequireCorporateStandard);
+        return Result("Administradores locales", check.Status, LocalAdminInspection.Expected(rule),
+          LocalAdminInspection.Details(inventory) + "\r\n\r\n" + check.Details,
           check.Status == "OK" ? "" : check.Details,
-          check.Status == "OK" ? "" : check.Status == "ADVERTENCIA" ? "Defina AllowedMembers para el modo estricto y genere una nueva versión." : "Revise los miembros indicados y revalide.");
-      } catch (Exception e) { return Result("Administradores locales", "NO EVALUADO", "Consultar grupo SID S-1-5-32-544", "", e.Message, "Ejecute como administrador y revalide."); }
+          check.Status == "OK" ? "" : "Revise manualmente los miembros del grupo Administradores y las cuentas locales requeridas; después revalide. APPTA no modifica cuentas ni permisos.");
+      } catch (Exception error) {
+        return Result("Administradores locales", "NO EVALUADO", LocalAdminInspection.Expected(baseline.LocalAdministrators),
+          "Inventario no disponible.", error.Message, "Revise los permisos de consulta y vuelva a validar.");
+      }
     }
 
     ScanResult CheckBitLocker() {

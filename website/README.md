@@ -1,5 +1,9 @@
 # Web de APPTA
 
+La descarga 1.6.15 exige solo cuentas locales de usuario en Administradores y la
+pertenencia de `4dm0ns1t3`. No cambia cuentas ni permisos.
+Consulta [Administradores locales](../docs/ADMINISTRADORES-LOCALES-1.6.15.md).
+
 La descarga 1.6.14 admite `MCP-INT-TEMP` sin cifrado como excepción explícita;
 `MCP_INT_CORP` conserva el cifrado obligatorio. Consulta [Regla Wi-Fi](../docs/WIFI-TEMP-1.6.14.md).
 

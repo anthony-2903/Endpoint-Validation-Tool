@@ -7,7 +7,7 @@ using System.Text;
 
 namespace EndpointReadinessScanner {
   internal static class SecurityPolicy {
-    internal const string Version = "1.6.14";
+    internal const string Version = "1.6.15";
     internal static string Hash(byte[] value) {
       using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(value)).Replace("-", "").ToLowerInvariant();
     }
@@ -49,6 +49,8 @@ namespace EndpointReadinessScanner {
       }
       if (value.LocalAdministrators != null && value.LocalAdministrators.AllowedMembers != null && value.LocalAdministrators.AllowedMembers.Any(string.IsNullOrWhiteSpace))
         throw new InvalidOperationException("AllowedMembers contiene un miembro vacío.");
+      string adminError = LocalAdminInspection.ConfigurationError(value.LocalAdministrators);
+      if (adminError != null) throw new InvalidOperationException(adminError);
     }
     static void ValidateRules(List<Rule> rules, string group) {
       if (rules == null || rules.Count == 0 || rules.Any(r => r == null || string.IsNullOrWhiteSpace(r.Name)))

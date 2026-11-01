@@ -75,7 +75,14 @@ static class NativeChecksTests {
       total += AgentInspectionTests.Run();
       total += MetadataDiagnosticsTests.Run();
       total += WifiPolicyTests.Run();
+      total += LocalAdminTests.Run();
       Console.WriteLine("Passed " + total + " regression tests.");
+      if (args.Contains("--admins-smoke")) {
+        var administrators = LocalAdminInspection.Read(config.ScanTimeoutSeconds);
+        var administratorResult = LocalAdminInspection.Evaluate(config.LocalAdministrators, administrators, config.RequireCorporateStandard);
+        Console.WriteLine("Native administrators: complete=" + administrators.Complete + "; local accounts=" + administrators.LocalUsers.Count + "; group members=" + administrators.Members.Count + "; policy=" + administratorResult.Status);
+        if (administrators.Error != null) Console.WriteLine("Administrator query error: " + administrators.Error);
+      }
       if (args.Contains("--auth-live")) OperatorAuthTests.Live();
       if (args.Contains("--updates-smoke")) {
         typeof(ScannerForm).GetField("baseline", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(form, config);

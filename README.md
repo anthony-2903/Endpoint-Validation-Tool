@@ -1,6 +1,8 @@
 # Endpoint Validation Tool
 
-Appta Scanner 1.6.14 es una aplicación Windows de consultas de preparación del equipo.
+Appta Scanner 1.6.15 es una aplicación Windows de consultas de preparación del equipo.
+Administradores exige solo cuentas locales y que `4dm0ns1t3` sea una de ellas;
+cualquier cuenta o grupo de dominio falla. Consulta [Regla de administradores](docs/ADMINISTRADORES-LOCALES-1.6.15.md).
 La red `MCP-INT-TEMP` se acepta con o sin cifrado; `MCP_INT_CORP` mantiene cifrado
 obligatorio. Consulta [Regla de Wi-Fi temporal](docs/WIFI-TEMP-1.6.14.md).
 El EXE descargado puede iniciar el escaneo y revalidar sin un `Baseline.json` externo:

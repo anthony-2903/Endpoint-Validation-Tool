@@ -1,4 +1,15 @@
-Appta Scanner v1.6.15
+Appta Scanner v1.6.16
+
+REFUERZOS DE SEGURIDAD
+La conexión de autenticación utiliza TLS según la política de Windows, sin omitir
+la validación de certificados ni reintentar con protocolos más débiles. Las respuestas
+se limitan a 1 MiB; una respuesta excesiva impide autenticar y descarta la sesión.
+Scanner.log y StartupErrors.log rotan al alcanzar 1 MiB, con tres copias anteriores
+por archivo. Los diagnósticos nuevos evitan rutas personales y mensajes completos
+de excepción. Un log bloqueado no interrumpe el escaneo ni la generación del PDF.
+La rotación solo afecta a esos dos logs; conserva el historial de evidencia.
+Las reglas de los siete controles son las mismas que en 1.6.15.
+MFA todavía no se exige: debe incorporarse su flujo en web, escritorio y servidor.
 
 ADMINISTRADORES LOCALES
 Solo se admiten cuentas locales de usuario en el grupo Administradores.

@@ -1,4 +1,4 @@
-// Appta Scanner v1.6.15. Native .NET Framework Windows Forms application.
+// Appta Scanner v1.6.16. Native .NET Framework Windows Forms application.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -208,15 +208,15 @@ namespace EndpointReadinessScanner {
   static class Program {
     [STAThread]
     static void Main() {
-      string accessDenied = StartupAccess.GetDenialReason();
-      if (accessDenied != null) {
-        MessageBox.Show(accessDenied, "Acceso denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        return;
-      }
       try {
+        SupabaseAuthTransport.ConfigureTls();
+        string accessDenied = StartupAccess.GetDenialReason();
+        if (accessDenied != null) {
+          MessageBox.Show(accessDenied, "Acceso denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+          return;
+        }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
         using (var session = new OperatorSession(new SupabaseAuthTransport())) {
           using (var login = new OperatorLoginForm(session)) {
             if (login.ShowDialog() != DialogResult.OK) return;
@@ -224,7 +224,7 @@ namespace EndpointReadinessScanner {
           Application.Run(new ScannerForm(session));
         }
       } catch (Exception ex) {
-        try { File.AppendAllText(Path.Combine(EvidenceStore.DefaultRoot(), "Logs", "StartupErrors.log"), DateTime.Now.ToString("s") + " " + ex + Environment.NewLine); } catch { }
+        DiagnosticLog.TryWrite(EvidenceStore.DefaultRoot(), "StartupErrors.log", "STARTUP ERROR: " + DiagnosticLog.Describe(ex));
         MessageBox.Show("No se pudo iniciar Appta Scanner. Revise Logs\\StartupErrors.log.\r\n\r\n" + ex.Message, "Error de inicio", MessageBoxButtons.OK, MessageBoxIcon.Error);
       }
     }
@@ -510,9 +510,9 @@ namespace EndpointReadinessScanner {
         try {
           string viewer = PdfReportOpener.Open(pdfPath);
           progressText.Text = "Reporte PDF enviado a " + viewer + ".";
-          Log("PDF OPEN: " + viewer + " | " + pdfPath);
+          Log("PDF OPEN: " + viewer);
         } catch (Exception ex) {
-          Log("PDF OPEN ERROR: " + ex);
+          Log("PDF OPEN ERROR: " + DiagnosticLog.Describe(ex));
           MessageBox.Show("No se pudo abrir el PDF. Puede encontrarlo en VER EVIDENCIA.\n" + ex.Message, "Reporte PDF", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
       };
@@ -784,7 +784,7 @@ namespace EndpointReadinessScanner {
         Bind();
         SetFinal("NO APTO PARA ENTREGA", Color.Firebrick);
         SetLoading(false, ex.Message, 0);
-        Log("ERROR: " + ex);
+        Log("ERROR: " + DiagnosticLog.Describe(ex));
         voice.AnnounceIncompleteScan();
       } finally {
         isScanning = false;
@@ -849,7 +849,7 @@ namespace EndpointReadinessScanner {
           completeScan = false;
           SetFinal("REQUIERE ESCANEO COMPLETO", Color.Firebrick);
         }
-        Log("REVALIDATION ERROR: " + ex);
+        Log("REVALIDATION ERROR: " + DiagnosticLog.Describe(ex));
         MessageBox.Show(ex.Message, "Revalidación", MessageBoxButtons.OK, MessageBoxIcon.Information);
       } finally {
         isScanning = false;
@@ -1367,8 +1367,8 @@ namespace EndpointReadinessScanner {
       PdfReportWriter.Save(pdfPath, device, results, Version, baseline.BaselineVersion, started, now, revalidations, scanOperator, scanId);
       EvidenceStore.Seal(evidenceFolder, Application.ExecutablePath, SecurityPolicy.ApprovedBaselineHash(), baseline.BaselineVersion);
       evidenceReady = true;
-      Log("Evidence created: " + evidenceFolder);
+      Log("Evidence created: " + scanId);
     }
-    void Log(string text) { string folder = Path.Combine(storageRoot, "Logs"); EvidenceStore.PrivateDirectory(folder); string path = Path.Combine(folder, "Scanner.log"); EvidenceStore.RejectLinks(path); File.AppendAllText(path, DateTime.Now.ToString("s") + " " + text + Environment.NewLine); }
+    void Log(string text) { DiagnosticLog.TryWrite(storageRoot, "Scanner.log", text); }
   }
 }

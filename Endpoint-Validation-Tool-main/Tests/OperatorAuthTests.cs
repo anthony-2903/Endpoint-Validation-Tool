@@ -73,7 +73,6 @@ static class OperatorAuthTests {
   internal static void Live() {
     string email = Environment.GetEnvironmentVariable("APPTA_QA_EMAIL"), password = Environment.GetEnvironmentVariable("APPTA_QA_PASSWORD");
     if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password)) throw new Exception("Set APPTA_QA_EMAIL and APPTA_QA_PASSWORD in the process environment.");
-    System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
     using (var session = new OperatorSession(new SupabaseAuthTransport())) {
       session.SignIn(email, password).GetAwaiter().GetResult();
       var identity = session.Verify().GetAwaiter().GetResult();

@@ -1,4 +1,5 @@
 using System;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -29,7 +30,24 @@ namespace EndpointReadinessScanner {
     // Public project configuration. No privileged keys or database credentials.
     const string Origin = "https://fgfmmoagkvipodhenksb.supabase.co";
     const string PublicKey = "sb_publishable_O0UvJXSNQCSP7g1yjCp4zA_cj5Hh76N";
-    readonly HttpClient client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
+    internal const int MaxResponseBytes = 1024 * 1024;
+    readonly HttpClient client;
+    internal static void ConfigureTls() {
+      // Run before System.Net initializes and caches legacy framework compatibility switches.
+      AppContext.SetSwitch("Switch.System.Net.DontEnableSchUseStrongCrypto", false);
+      AppContext.SetSwitch("Switch.System.Net.DontEnableSystemDefaultTlsVersions", false);
+      ServicePointManager.SecurityProtocol = SecurityProtocolType.SystemDefault;
+    }
+    static HttpMessageHandler CreateHandler() {
+      ConfigureTls();
+      return new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
+    }
+    internal SupabaseAuthTransport() : this(CreateHandler()) { }
+    internal SupabaseAuthTransport(HttpMessageHandler handler) {
+      // Keep Windows certificate validation and protocol policy. Never retry with weaker TLS.
+      ConfigureTls();
+      client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = MaxResponseBytes };
+    }
     public async Task<string> Send(string path, string token, string body) {
       using (var request = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, Origin + path)) {
         request.Headers.Add("apikey", PublicKey);

@@ -29,7 +29,7 @@ namespace EndpointReadinessScanner {
         recordedPlayer.Load();
         recordedPlayer.Play();
       } catch (Exception e) {
-        Report("No se pudo reproducir la voz grabada; se usará la voz local: " + e.Message);
+        Report("No se pudo reproducir la voz grabada; se usará la voz local: " + DiagnosticLog.Describe(e));
         Speak(BuildSummary(controls));
       }
     }
@@ -102,19 +102,19 @@ namespace EndpointReadinessScanner {
         synthesizer.SpeakAsyncCancelAll();
         synthesizer.SpeakAsync(BuildPrompt(message, synthesizer.Voice.Culture));
       } catch (Exception e) {
-        Report("No se pudo reproducir el anuncio: " + e.Message);
+        Report("No se pudo reproducir el anuncio: " + DiagnosticLog.Describe(e));
         ReleaseSynthesizer();
       }
     }
 
     void OnSpeakCompleted(object sender, SpeakCompletedEventArgs e) {
-      if (!e.Cancelled && e.Error != null) Report("Error de reproducción: " + e.Error.Message);
+      if (!e.Cancelled && e.Error != null) Report("Error de reproducción: " + DiagnosticLog.Describe(e.Error));
     }
 
     internal void Cancel() {
       ReleaseRecording();
       try { if (synthesizer != null) synthesizer.SpeakAsyncCancelAll(); }
-      catch (Exception e) { Report("No se pudo detener la voz: " + e.Message); }
+      catch (Exception e) { Report("No se pudo detener la voz: " + DiagnosticLog.Describe(e)); }
     }
 
     void Report(string message) {
@@ -126,12 +126,12 @@ namespace EndpointReadinessScanner {
       synthesizer = null;
       if (speech == null) return;
       try { speech.SpeakCompleted -= OnSpeakCompleted; speech.Dispose(); }
-      catch (Exception e) { Report("No se pudo liberar el motor de voz: " + e.Message); }
+      catch (Exception e) { Report("No se pudo liberar el motor de voz: " + DiagnosticLog.Describe(e)); }
     }
 
     void ReleaseRecording() {
       try { if (recordedPlayer != null) { recordedPlayer.Stop(); recordedPlayer.Dispose(); } }
-      catch (Exception e) { Report("No se pudo detener el audio grabado: " + e.Message); }
+      catch (Exception e) { Report("No se pudo detener el audio grabado: " + DiagnosticLog.Describe(e)); }
       finally {
         recordedPlayer = null;
         if (recordedAudio != null) { recordedAudio.Dispose(); recordedAudio = null; }

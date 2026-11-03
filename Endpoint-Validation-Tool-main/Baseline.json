@@ -1,5 +1,5 @@
 {
-  "BaselineVersion": "1.6.15",
+  "BaselineVersion": "1.6.16",
   "LocalAdministrators": {
     "AllowedMembers": [],
     "RequireLocalAccountsOnly": true,

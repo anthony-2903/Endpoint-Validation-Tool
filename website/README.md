@@ -1,5 +1,9 @@
 # Web de APPTA
 
+El paquete 1.6.16 incorpora TLS gestionado por Windows, respuestas de autenticación
+limitadas y rotación de diagnósticos, conservando los criterios de los controles.
+Consulta [Refuerzos de seguridad](../docs/SEGURIDAD-1.6.16.md).
+
 La descarga 1.6.15 exige solo cuentas locales de usuario en Administradores y la
 pertenencia de `4dm0ns1t3`. No cambia cuentas ni permisos.
 Consulta [Administradores locales](../docs/ADMINISTRADORES-LOCALES-1.6.15.md).

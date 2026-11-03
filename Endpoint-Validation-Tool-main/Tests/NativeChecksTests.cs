@@ -26,6 +26,7 @@ static class NativeChecksTests {
   [STAThread]
   static int Main(string[] args) {
     try {
+      SupabaseAuthTransport.ConfigureTls();
       System.Windows.Forms.Application.EnableVisualStyles();
       System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
       Assert(NativeSecurityChecks.EvaluateAntivirus(0, 0).Status == "OK", "Healthy antivirus passes");
@@ -76,6 +77,7 @@ static class NativeChecksTests {
       total += MetadataDiagnosticsTests.Run();
       total += WifiPolicyTests.Run();
       total += LocalAdminTests.Run();
+      total += HardeningTests.Run();
       Console.WriteLine("Passed " + total + " regression tests.");
       if (args.Contains("--admins-smoke")) {
         var administrators = LocalAdminInspection.Read(config.ScanTimeoutSeconds);
@@ -84,6 +86,7 @@ static class NativeChecksTests {
         if (administrators.Error != null) Console.WriteLine("Administrator query error: " + administrators.Error);
       }
       if (args.Contains("--auth-live")) OperatorAuthTests.Live();
+      if (args.Contains("--auth-settings-smoke")) HardeningTests.LivePublicSettings();
       if (args.Contains("--updates-smoke")) {
         typeof(ScannerForm).GetField("baseline", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(form, config);
         var updateResult = (ScanResult)typeof(ScannerForm).GetMethod("CheckWindowsUpdate", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(form, null);

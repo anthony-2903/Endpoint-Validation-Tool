@@ -10,3 +10,6 @@ Logs/
 .env.*
 !.env.example
 .wrangler/
+
+# Locally built scanner candidates; never replace the distributed EXE implicitly.
+/Endpoint-Validation-Tool-main/candidates/

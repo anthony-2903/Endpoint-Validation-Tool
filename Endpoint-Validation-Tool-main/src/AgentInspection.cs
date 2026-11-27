@@ -138,7 +138,8 @@ namespace EndpointReadinessScanner {
                     if (entry == null) { result.Errors.Add(source + ": una entrada de software no pudo leerse."); continue; }
                     var name = Convert.ToString(entry.GetValue("DisplayName"));
                     if (string.IsNullOrWhiteSpace(name)) continue;
-                    var app = new SoftwareInfo { DisplayName = name.Trim(), DisplayVersion = Convert.ToString(entry.GetValue("DisplayVersion")).Trim(), InstallLocation = Convert.ToString(entry.GetValue("InstallLocation")).Trim() };
+                    var app = new SoftwareInfo { DisplayName = name.Trim(), DisplayVersion = Convert.ToString(entry.GetValue("DisplayVersion")).Trim(), InstallLocation = Convert.ToString(entry.GetValue("InstallLocation")).Trim(),
+                      DisplayIcon = Convert.ToString(entry.GetValue("DisplayIcon")).Trim(), UserScoped = hive == RegistryHive.CurrentUser };
                     result.Apps.Add(app); result.Sources[app] = source + "/Uninstall";
                   }
                 } catch { result.Errors.Add(source + ": una entrada de software no pudo leerse."); }

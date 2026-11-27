@@ -1,0 +1,361 @@
+PASS: Healthy antivirus passes
+PASS: Disabled/unhealthy antivirus fails
+PASS: Suspended antivirus fails
+PASS: Unmonitored antivirus cannot pass
+PASS: Security Center unavailable cannot pass
+PASS: API error cannot pass
+PASS: Unknown antivirus state cannot pass
+PASS: Inactive enabled profiles cannot hide disabled public profile
+PASS: Every profile in use must be enabled
+PASS: Disabled unused profile does not fail
+PASS: No current profile cannot pass
+PASS: Unknown profile cannot pass
+PASS: Missing profile state cannot pass
+PASS: Connected corporate SSID passes
+PASS: Disconnected corporate SSID fails
+PASS: SSID case must match exactly
+PASS: SSID whitespace must match exactly
+PASS: State and SSID must belong to same adapter
+PASS: Connected corporate adapter among multiple adapters passes
+PASS: No WiFi adapter fails required WiFi
+PASS: WLAN access error cannot pass
+PASS: Verified corporate connection sufficient despite another adapter error
+PASS: UTF8 SSID supported
+PASS: WLAN interface native layout
+PASS: WLAN connection native layout
+PASS: WLAN SSID native offset
+PASS: Optional WiFi without SSID passes without querying Windows
+PASS: Required WiFi without SSID rejects configuration
+PASS: SSID exceeding 32 bytes rejected
+PASS: Release has eleven base applications and excludes the removed requirements
+PASS: All remaining base applications are required
+PASS: Release defaults to optional corporate standard and local update validation
+PASS: Voice uses actual control count
+PASS: All required controls OK announces ready
+PASS: Ready announcement has no missing controls
+PASS: Mixed announcement counts completed controls
+PASS: Failed control spoken by name
+PASS: Warning control spoken by name
+PASS: Unevaluated control spoken by name
+PASS: Mixed result announces not ready at the end
+PASS: No completed controls and readable Windows patch name
+PASS: Multiple missing controls joined naturally
+PASS: Control count is not hardcoded to seven
+PASS: Absent results cannot announce ready
+PASS: Empty results announce incomplete scan
+PASS: Unknown status cannot be omitted
+PASS: Voice verdict uses same critical-control rule as scanner
+PASS: Voice reads general control names rather than detailed device data
+PASS: Narration pauses before final verdict
+PASS: Narration emphasizes final verdict
+PASS: Control names cannot inject speech markup
+PASS: Uninitialized cancellation and repeated disposal are safe
+PASS: Recorded message includes correct count, missing controls and final verdict
+PASS: Ready recording has no failure or warning headings
+PASS: Interrupted scan uses complete recorded error announcement
+PASS: Unknown controls use accurate speech fallback rather than the wrong recording
+PASS: Unsupported future count uses speech fallback
+PASS: Recording verdict respects critical-control rule
+PASS: All 49 neural voice clips embedded and contain valid nonsilent PCM
+PASS: Combined neural narration is a valid WAV
+PASS: Malformed voice data rejected
+PASS: All 16384 status combinations announce correct count, pending controls and verdict
+PASS: EXE-only download loads its embedded baseline without an external JSON
+PASS: Standalone configuration belongs to this release and passes its original validation
+PASS: Loading the standalone baseline does not create files in the download folder
+PASS: An exact external release baseline remains supported
+PASS: A modified external baseline is rejected instead of being silently replaced
+PASS: An external baseline from another release cannot override the embedded rules
+PASS: An unreadable external baseline remains an error instead of silently falling back
+PASS: Revalidation uses the same embedded configuration when the downloaded EXE has no companion files
+PASS: An administrative process may start without a specific account name requirement
+PASS: A process without administrator privileges is denied before scanning
+PASS: An unavailable privilege check denies access instead of allowing scanning
+PASS: Changing baseline before the first scan is rejected
+PASS: Strict mode requires a Windows standard
+PASS: Optional mode permits inventory without corporate Windows thresholds
+PASS: Optional mode still rejects invalid configured Windows build
+PASS: A configured UBR requires a Windows build for comparison
+PASS: Optional mode still rejects invalid configured KB identifiers
+PASS: Explicit Windows standard accepts zero UBR as a deliberate threshold
+PASS: Strict mode warns when corporate Windows thresholds are missing
+PASS: Optional Windows inventory passes and discloses the absent thresholds
+PASS: Optional mode cannot pass an unavailable Windows KB inventory
+PASS: Inventory mode still requires the supported Windows platform
+PASS: Optional mode enforces a configured edition even without a build threshold
+PASS: Optional mode enforces a configured build even without an edition requirement
+PASS: Optional mode enforces a configured KB even without edition and build thresholds
+PASS: Windows edition build UBR and KB remain visible without an acceptance standard
+PASS: Windows can pass against a defined matching standard
+PASS: Lower UBR on the same Windows build fails
+PASS: UBR is not compared between different Windows builds
+PASS: Older Windows build still fails
+PASS: Configured missing KB still prevents approval
+PASS: Unavailable KB inventory remains unevaluated
+PASS: Missing required standard still prevents APTO in strict mode
+PASS: Optional corporate standard permits APTO when all configured checks pass
+PASS: Administrator inventory can pass without an optional comparison list
+PASS: Strict mode requires an administrator comparison list
+PASS: Optional administrator standard cannot hide an inventory failure
+PASS: Configured administrator comparison ignores account letter case
+PASS: Optional mode still rejects administrators outside a configured list
+PASS: Default and managed sources do not force public Windows Update
+PASS: Partially successful update search cannot pass
+PASS: Failed update search cannot pass
+PASS: Completed online search without pending updates passes
+PASS: Pending updates prevent delivery
+PASS: Completed local query can pass and discloses its catalog freshness limit
+PASS: Optional catalog freshness does not hide known pending updates
+PASS: Requiring fresh catalog keeps offline-only validation pending
+PASS: Update freshness warning still prevents APTO
+PASS: Offline search still reports a known pending reboot
+PASS: Protected but partially encrypted volume cannot pass
+PASS: Fully encrypted and protected volume passes
+PASS: Suspended BitLocker protection fails
+PASS: Unknown protection cannot pass
+PASS: Installed agent with a stopped service cannot pass
+PASS: Installed running agent with approved version passes
+PASS: Older agent version fails
+PASS: Unparseable agent version cannot pass
+PASS: Strict mode requires a minimum version for a required agent
+PASS: Installed running agent can pass without an optional minimum and discloses that limit
+PASS: Optional agent minimum cannot hide a missing required installation
+PASS: Optional agent minimum cannot hide a stopped required service
+PASS: Optional agent minimum cannot hide an unknown required service state
+PASS: Optional missing agent does not fail delivery
+PASS: Same SSID without corporate security cannot pass
+PASS: SSID security OneX and profile must match on the same adapter
+PASS: Wrong corporate profile cannot pass
+PASS: Resolving pending controls triggers a full final scan
+PASS: A previously green control becoming red prevents final APTO
+PASS: Timeout cannot produce a green result
+PASS: Pending critical checks prevent readiness
+PASS: Partial progress uses pending count
+PASS: Partial progress uses pending count
+PASS: Partial progress uses pending count
+PASS: Only failure warning and unevaluated checks execute
+PASS: Pending results preserve original order
+PASS: OK results and original timestamps are preserved
+PASS: Revalidated checks receive new timestamps
+PASS: Merged results can become ready
+PASS: All OK results execute no checks
+PASS: A failing API remains pending while subsequent checks finish
+PASS: Wrong control result cannot pass
+PASS: Null check result cannot pass
+PASS: Incomplete scan cannot be ready
+PASS: Partial revalidation requires a completed full scan
+PASS: Changed baseline requires full scan
+PASS: Different device requires full scan
+PASS: Evidence without operator identity is rejected before creating files
+PASS: Scanner cannot start without an authenticated operator session
+PASS: New session has no valid evidence
+PASS: Evidence includes PDF and integrity manifest
+PASS: Desktop opener rejects executable and non-PDF targets
+PASS: A new validation keeps prior evidence
+PASS: Earlier reports and user files remain unchanged
+PASS: Reports include verdict and approved baseline identity
+PASS: Evidence binds authenticated operator to the scan ID
+PASS: PDF identifies reviewer and scan without authentication tokens
+PASS: Manifest matches the PDF bytes
+PASS: Scanner publishes only a complete verified run with its completion marker
+PASS: Retrying evidence generation never overwrites a locked historical report
+PASS: All-OK session disables unnecessary partial scan
+PASS: Actions are disabled while scanning
+PASS: Failed evidence cannot expose an earlier report as current
+PASS: Operator uses authenticated UUID and server role, ignores editable admin metadata
+PASS: Report identity includes profile name and authenticated email
+PASS: Admin-managed first and last names override user-editable profile data
+PASS: Deactivation is checked again and clears desktop identity
+PASS: Inactive account cannot open scanner
+PASS: Unknown role cannot open scanner
+PASS: Expiring session refreshes in memory before identity verification
+PASS: Another user cannot replace the original operator
+PASS: Transport failures do not leak server details or create a session
+PASS: Authenticated operator can start scanner actions
+PASS: Cleared operator session disables scanner actions immediately
+PASS: Logout prevents further scans with the old session
+PASS: Evidence identity does not serialize authentication secrets
+PASS: Cortex checks the current core service and the approved legacy service
+PASS: Versioned Cortex product name is recognized: 7.3.1.12345
+PASS: Installed Cortex version is reported without an undefined minimum: 7.3.1.12345
+PASS: Versioned Cortex product name is recognized: 8.5.2.24033
+PASS: Installed Cortex version is reported without an undefined minimum: 8.5.2.24033
+PASS: Versioned Cortex product name is recognized: 9.1.0.1234
+PASS: Installed Cortex version is reported without an undefined minimum: 9.1.0.1234
+PASS: Modern Cortex service is recognized and included in evidence
+PASS: Legacy Cortex service can satisfy the same product requirement
+PASS: Exact approved UEMS display name recognizes service-name variations
+PASS: The confirmed UEMS name is also recognized as an internal service name
+PASS: A health checker or unrelated helper cannot replace the core agent service
+PASS: An EMA server service is not mistaken for the endpoint agent
+PASS: An unavailable service inventory is not reported as a missing service
+PASS: Wrapped access denied cannot become NotInstalled
+PASS: Only native service-does-not-exist is classified as absent
+PASS: Current Endpoint Central product name matches the approved inventory aliases
+PASS: Product packaging suffixes are recognized at literal word boundaries
+PASS: A substring that only resembles a product name cannot pass
+PASS: Incomplete registry inventory cannot produce a false missing-agent failure
+PASS: A service alone does not approve an unconfirmed product installation
+PASS: Corrections do not approve a stopped required agent
+PASS: An installed agent with unqueryable service remains unapproved
+PASS: Intel EMA can be found using its documented product key without an uninstall entry
+PASS: Connected encrypted MCP-INT-TEMP is an accepted corporate alternative
+PASS: The original corporate Wi-Fi remains accepted
+PASS: An alternative without an explicit exception still requires connection security
+PASS: An alternative saved or disconnected network cannot pass
+PASS: Approved SSIDs still require exact byte and case matching
+PASS: Unavailable Wi-Fi inventory does not approve an alternative network
+PASS: SSID-only API preserves encrypted PSK security without falsely declaring 802.1X
+PASS: Verified SSID-only connection can approve the accepted TEMP network
+PASS: Unknown encryption cannot produce a green Wi-Fi result
+PASS: SSID-only fallback does not approve an open temporary network
+PASS: Enterprise authentication retains the configured 802.1X check
+PASS: Verified SSID and encryption do not need an optional 802.1X lookup
+PASS: Required 802.1X still needs verified authentication
+PASS: Documented WPA3 Enterprise verifies enterprise security without a full WLAN query
+PASS: Documented RSN group encryption avoids an unnecessary native query
+PASS: A configured native WLAN profile still needs native verification
+PASS: Unknown encryption stays unapproved when security is required
+PASS: A verified open connection fails without another query
+PASS: Missing profile cannot skip another query
+PASS: A denied profile cannot replace a successful query
+PASS: SSID-only data cannot be applied to another wireless adapter
+PASS: Disconnected saved profiles cannot be used as connection evidence
+PASS: Disconnected profiles cannot skip native verification
+PASS: Denied WLAN fields are shown as unavailable rather than falsely disabled
+PASS: A single pending update uses a readable count
+PASS: The pending-update list includes all updates instead of truncating after ten
+PASS: Update titles include KB identifiers and actual download state
+PASS: A driver without a KB is still named without fabricating an identifier
+PASS: Unreadable update metadata stays visible as missing details
+PASS: Quoted EMA service paths are parsed without executing their arguments
+PASS: Unquoted EMA service paths with spaces are read as local binary paths
+PASS: Remote executable paths are not queried for agent version evidence
+PASS: An installer cannot replace the configured installed-agent executable
+PASS: EMA installed binary version is normalized without using the 64-bit marker as a version
+PASS: Installed EMA agent version is preferred over a higher installer/server inventory version
+PASS: Release permits only the explicit TEMP exception while corporate encryption remains required
+PASS: The reported connected unencrypted TEMP network passes its explicit exception
+PASS: The TEMP exception also permits an encrypted TEMP connection
+PASS: Connected encrypted CORP remains accepted
+PASS: The TEMP exception cannot approve an unencrypted CORP connection
+PASS: Unknown CORP encryption still cannot pass
+PASS: TEMP does not request encryption metadata that its exception does not require
+PASS: SSID-only reader applies the encryption exception to TEMP without weakening CORP metadata checks
+PASS: An unrelated open network remains rejected
+PASS: A network name prefix cannot inherit the TEMP exception
+PASS: TEMP matching remains case sensitive and exact
+PASS: A disconnected or saved TEMP profile does not pass
+PASS: A TEMP exception cannot bypass denied connection queries
+PASS: An encryption exception does not disable an independently required 802.1X rule
+PASS: An encryption exception does not disable a configured profile rule
+PASS: A baseline without exceptions preserves the previous encryption requirement
+PASS: Invalid encryption exceptions are rejected before approval: INVITADOS
+PASS: Invalid encryption exceptions are rejected before approval: *
+PASS: Invalid encryption exceptions are rejected before approval: mcp-int-temp
+PASS: Invalid encryption exceptions are rejected before approval: MCP-INT-TEMP, MCP-INT-TEMP
+PASS: Release requires local-only administrators and the exact required local account
+PASS: Screenshot configuration with local Administrator and local 4dm0ns1t3 passes
+PASS: The required local support account can be the only administrator; a built-in account name is not mandated
+PASS: A disabled built-in Administrator membership does not invalidate the requested local-only rule
+PASS: Other local user accounts are permitted when the baseline does not restrict their names
+PASS: A domain user in Administrators fails even with optional corporate standards
+PASS: A domain group in Administrators fails without expanding its membership
+PASS: A cloud identity is not mistaken for a local SAM user
+PASS: A group cannot satisfy a rule permitting only local user accounts
+PASS: An existing required local user without administrative membership fails
+PASS: A missing 4dm0ns1t3 local account fails
+PASS: A same-named domain account cannot replace the required local administrator
+PASS: An apparently local display name cannot override a nonlocal SID
+PASS: Required SAM account comparison follows Windows case-insensitive names
+PASS: Renamed built-in accounts and localized administrator group names preserve SID membership
+PASS: An empty administrator group cannot approve the endpoint
+PASS: A partial member inventory cannot produce OK
+PASS: An account-query permission error cannot produce OK
+PASS: Unavailable local SAM identities cannot approve member origin
+PASS: Conflicting local identities cannot be used to approve member origin
+PASS: An unidentified local host cannot approve the administrator inventory
+PASS: An unresolved identity prevents approval instead of being silently ignored
+PASS: The explicit local-only policy is enforced independently of the optional legacy name list
+PASS: An additional configured member allowlist remains enforced
+PASS: Required local names must not be domain-qualified
+PASS: Duplicate required accounts differing only by case are rejected
+PASS: Invalid local account requirement is rejected: 
+PASS: Invalid local account requirement is rejected: *
+PASS: Invalid local account requirement is rejected: name.
+PASS: Invalid local account requirement is rejected: local/name
+PASS: Evidence identifies the required local administrator and its rule
+PASS: Administrator enumeration uses the language-independent SID and correct native structure layout
+PASS: All native membership pages are read before approval
+PASS: Native access denied does not become an empty successful membership list
+PASS: A non-progressing partial native enumeration is rejected
+PASS: Duplicate SIDs across changing membership pages prevent incomplete approval
+PASS: Desktop authentication defers TLS versions to Windows instead of pinning TLS 1.2
+PASS: Authentication explicitly enables strong cryptography compatibility policy
+PASS: Real HttpClient transport retains the password, user and role verification flow
+PASS: All authentication requests keep the fixed HTTPS origin and required authorization headers
+PASS: An oversized authenticated response clears the existing session and fails closed
+PASS: Response limit also stops streaming content with no declared Content-Length
+PASS: Startup diagnostics create their protected directory before the first write
+PASS: Diagnostic directory keeps a protected Windows access control list
+PASS: Exception diagnostics record type and error code without arbitrary messages or personal paths
+PASS: Normal scanner diagnostic is written
+PASS: Line breaks and control characters cannot inject extra diagnostic records
+PASS: An individual diagnostic message has a bounded size
+PASS: Full scanner diagnostic rotates successfully, cycle 0
+PASS: Rotation preserves the exact previous diagnostic bytes in the newest archive
+PASS: Full scanner diagnostic rotates successfully, cycle 1
+PASS: Full scanner diagnostic rotates successfully, cycle 2
+PASS: Full scanner diagnostic rotates successfully, cycle 3
+PASS: Full scanner diagnostic rotates successfully, cycle 4
+PASS: Rotation keeps only the three newest archives in chronological order
+PASS: Current diagnostics and generated archives stay within the one MiB per file limit
+PASS: Diagnostic rotation leaves scan evidence untouched
+PASS: A locked diagnostic is optional and cannot throw into the scan workflow
+PASS: An unsuccessful diagnostic append preserves existing records
+PASS: Only the two approved diagnostic filenames can be written or rotated
+PASS: Every archive destination is checked before any diagnostic file is changed
+PASS: Pro Education cannot satisfy the exact Pro edition policy
+PASS: Pro alias matches the exact Professional EditionID
+PASS: DisplayName alone cannot approve an exact Windows edition
+PASS: Professional N does not silently satisfy Professional
+PASS: Explicit Pro N alias matches ProfessionalN
+PASS: Unknown UBR cannot be treated as a known zero revision
+PASS: A fabricated registry entry with no binary cannot approve software
+PASS: A stale explicit installation path cannot borrow proof from a different installation
+PASS: A real but unrelated executable cannot satisfy a Chrome registry label
+PASS: An inaccessible binary cannot be reported as verified installation
+PASS: The actual binary version overrides an inflated registry DisplayVersion
+PASS: Verified product metadata supplies the reported software version
+PASS: Unreadable file version cannot approve installation
+PASS: HKCU inventory cannot silently approve software for the endpoint recipient
+PASS: Partial registry inventory does not become a false missing-installation result
+PASS: An absent required registered product remains a failure
+PASS: Unsafe software candidate is rejected before file access: \\server\share\chrome.exe
+PASS: Unsafe software candidate is rejected before file access: C:\Audit\chrome.exe --execute
+PASS: Unsafe software candidate is rejected before file access: C:\Audit\chrome.exe:stream
+PASS: Unsafe software candidate is rejected before file access: C:\Audit\..\chrome.exe
+PASS: Unsafe software candidate is rejected before file access: https://example.test/chrome.exe
+PASS: DisplayIcon can identify a local executable without executing its arguments
+PASS: An actual APPTA executable relabeled in inventory cannot impersonate Chrome
+PASS: A Chrome installer with matching product metadata cannot replace the installed browser executable
+PASS: Initial device WMI queries have an explicit provider timeout
+PASS: An initial metadata query cannot wait indefinitely in the UI
+PASS: A timed out native query prevents overlapping scans until it actually terminates
+PASS: The scanner can query again after the old query has ended
+PASS: A stuck STA Windows Update callback has a bounded wait
+PASS: The detached STA query remains tracked after its caller times out
+PASS: Only a sealed complete evidence set receives its final directory
+PASS: A failed pdf stage never becomes a published complete run
+PASS: A PDF failure leaves no approved JSON
+PASS: A failed pdf stage preserves previously published evidence
+PASS: A failed json stage never becomes a published complete run
+PASS: A failed json stage preserves previously published evidence
+PASS: A failed manifest stage never becomes a published complete run
+PASS: A failed manifest stage preserves previously published evidence
+PASS: A failed completion stage never becomes a published complete run
+PASS: A failed completion stage preserves previously published evidence
+PASS: A failed rename stage never becomes a published complete run
+PASS: A failed rename stage preserves previously published evidence
+PASS: Completion verification detects a changed report against its manifest
+Passed 360 regression tests.

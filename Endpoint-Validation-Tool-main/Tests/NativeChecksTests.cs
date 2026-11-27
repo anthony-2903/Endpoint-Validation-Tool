@@ -78,6 +78,7 @@ static class NativeChecksTests {
       total += WifiPolicyTests.Run();
       total += LocalAdminTests.Run();
       total += HardeningTests.Run();
+      total += ScannerCorrectionTests.Run();
       Console.WriteLine("Passed " + total + " regression tests.");
       if (args.Contains("--admins-smoke")) {
         var administrators = LocalAdminInspection.Read(config.ScanTimeoutSeconds);

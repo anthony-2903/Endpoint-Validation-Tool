@@ -38,16 +38,27 @@ namespace EndpointReadinessScanner {
       }
     }
     static void ObserveFault(Task task) { task.ContinueWith(done => { var observed = done.Exception; }, TaskContinuationOptions.OnlyOnFaulted); }
+    internal static async Task<T> AwaitQueryAsync<T>(Task<T> task, TimeSpan timeout) {
+      if (task == null) throw new ArgumentNullException("task");
+      if (timeout < TimeSpan.Zero) throw new ArgumentOutOfRangeException("timeout");
+      using (var delayCancellation = new System.Threading.CancellationTokenSource()) {
+        if (await Task.WhenAny(task, Task.Delay(timeout, delayCancellation.Token)).ConfigureAwait(false) != task) {
+          lock (lingering) { if (!lingering.Contains(task)) lingering.Add(task); }
+          ObserveFault(task);
+          throw new TimeoutException("La consulta excedió su tiempo límite. No puede aprobarse. Si no termina, cierre y reinicie el escáner.");
+        }
+        delayCancellation.Cancel();
+        return await task.ConfigureAwait(false);
+      }
+    }
+    internal static Task<T> ReadWithTimeoutAsync<T>(Func<T> read, TimeSpan timeout) {
+      EnsureIdle();
+      return AwaitQueryAsync(Task.Run(read), timeout);
+    }
     internal static async Task<ScanResult> EvaluateAsync(int index, Func<ScanResult> check, int timeoutSeconds = 60) {
       ScanResult result;
       try {
-        var task = Task.Run(check);
-        if (await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(timeoutSeconds))) != task) {
-          lock (lingering) lingering.Add(task);
-          ObserveFault(task);
-          throw new TimeoutException("La consulta excedió " + timeoutSeconds + " segundos. El control no puede aprobarse.");
-        }
-        result = await task;
+        result = await AwaitQueryAsync(Task.Run(check), TimeSpan.FromSeconds(timeoutSeconds));
         if (result == null || result.Name != ControlNames[index]) throw new InvalidOperationException("El control devolvió un resultado inválido.");
       } catch (Exception e) {
         result = new ScanResult { Name = ControlNames[index], Critical = true, Status = "NO EVALUADO",

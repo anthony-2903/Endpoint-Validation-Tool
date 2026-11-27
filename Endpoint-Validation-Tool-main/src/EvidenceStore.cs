@@ -29,13 +29,55 @@ namespace EndpointReadinessScanner {
       Directory.SetAccessControl(path, security);
     }
     internal static string NewRun(string storageRoot, string serial, DateTime timestamp) {
+      return NewRun(storageRoot, serial, timestamp, false);
+    }
+    static string NewRun(string storageRoot, string serial, DateTime timestamp, bool provisional) {
       PrivateDirectory(storageRoot);
       string evidence = Path.Combine(storageRoot, "Evidence"); PrivateDirectory(evidence);
       string id = Regex.Replace(serial ?? "UNKNOWN", @"[^a-zA-Z0-9._-]", "_");
       if (id.Length > 100) id = id.Substring(0, 100);
-      string folder = Path.Combine(evidence, timestamp.ToString("yyyy"), timestamp.ToString("MM"), id + "_" + timestamp.ToString("yyyyMMdd_HHmmss") + "_" + Guid.NewGuid().ToString("N"));
+      string folder = Path.Combine(evidence, timestamp.ToString("yyyy"), timestamp.ToString("MM"), id + "_" + timestamp.ToString("yyyyMMdd_HHmmss") + "_" + Guid.NewGuid().ToString("N") + (provisional ? ".incomplete" : ""));
       RejectLinks(folder); Directory.CreateDirectory(folder); RejectLinks(folder);
       return folder;
+    }
+    internal static string PublishRun(string storageRoot, string serial, DateTime timestamp, string scannerPath,
+      string baselineHash, string baselineVersion, Action<string> writeFiles) {
+      if (writeFiles == null) throw new ArgumentNullException("writeFiles");
+      string staging = NewRun(storageRoot, serial, timestamp, true);
+      string destination = staging.Substring(0, staging.Length - ".incomplete".Length);
+      // A failed write is retained only in an explicitly incomplete directory.
+      // Never reuse or remove an earlier run, and never expose staging to the UI.
+      writeFiles(staging);
+      Seal(staging, scannerPath, baselineHash, baselineVersion);
+      var completion = new { State = "Complete", CompletedAtUtc = DateTime.UtcNow.ToString("o"),
+        ManifestSHA256 = SecurityPolicy.Hash(File.ReadAllBytes(Path.Combine(staging, "Integrity.json"))) };
+      File.WriteAllText(Path.Combine(staging, "Completion.json"), new JavaScriptSerializer().Serialize(completion));
+      if (!VerifyFiles(staging)) throw new IOException("La evidencia no pudo verificarse antes de publicarla.");
+      RejectLinks(staging); RejectLinks(destination);
+      // Same parent/volume: a single directory rename publishes the complete set.
+      // An existing destination is an error, never an overwrite.
+      Directory.Move(staging, destination);
+      return destination;
+    }
+    internal static bool IsCompleteRun(string folder) {
+      return !string.IsNullOrWhiteSpace(folder) && !folder.TrimEnd(Path.DirectorySeparatorChar).EndsWith(".incomplete", StringComparison.OrdinalIgnoreCase) && VerifyFiles(folder);
+    }
+    static bool VerifyFiles(string folder) {
+      try {
+        RejectLinks(folder);
+        var json = new JavaScriptSerializer();
+        foreach (string name in new[] { "Reporte.pdf", "Resultado.json", "Resumen.txt", "Auditoria.log", "Integrity.json", "Completion.json" }) {
+          string path = Path.Combine(folder, name); RejectLinks(path);
+          if (!File.Exists(path) || new FileInfo(path).Length == 0) return false;
+        }
+        var completion = json.Deserialize<Dictionary<string, object>>(File.ReadAllText(Path.Combine(folder, "Completion.json")));
+        if ((string)completion["State"] != "Complete" || (string)completion["ManifestSHA256"] != SecurityPolicy.Hash(File.ReadAllBytes(Path.Combine(folder, "Integrity.json")))) return false;
+        var manifest = json.Deserialize<Dictionary<string, object>>(File.ReadAllText(Path.Combine(folder, "Integrity.json")));
+        var hashes = (Dictionary<string, object>)manifest["Files"];
+        foreach (string name in new[] { "Reporte.pdf", "Resultado.json", "Resumen.txt", "Auditoria.log" })
+          if ((string)hashes[name] != SecurityPolicy.Hash(File.ReadAllBytes(Path.Combine(folder, name)))) return false;
+        return true;
+      } catch { return false; }
     }
     internal static void Seal(string folder, string scannerPath, string baselineHash, string baselineVersion) {
       var files = new Dictionary<string, string>();

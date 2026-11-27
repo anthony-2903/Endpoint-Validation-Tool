@@ -74,6 +74,7 @@ namespace EndpointReadinessScanner {
     public string SystemType; // Laptop / Desktop / Mini PC / Workstation
     public string ValidationDate;
     public string Windows;
+    public string EditionId;
     public string Version;
     public string Build;
     public int UBR;
@@ -84,6 +85,9 @@ namespace EndpointReadinessScanner {
     public string DisplayName { get; set; }
     public string DisplayVersion { get; set; }
     public string InstallLocation { get; set; }
+    public string DisplayIcon { get; set; }
+    public bool UserScoped { get; set; }
+    public string VerifiedExecutable { get; set; }
   }
 
   /// <summary>Resultado visible y exportable de un control.</summary>
@@ -244,6 +248,8 @@ namespace EndpointReadinessScanner {
     private string pdfPath;
     private bool completeScan;
     private bool isScanning;
+    private bool loadingDevice;
+    const int DeviceQueryTimeoutSeconds = 15;
     private bool evidenceReady;
     private int revalidations;
     private int selectedIndex = -1;
@@ -689,8 +695,10 @@ namespace EndpointReadinessScanner {
     }
 
     async Task LoadDevice() {
+      loadingDevice = true;
+      UpdateActionButtons();
       try {
-        device = await Task.Run(() => GetDevice());
+        device = await ReadDeviceAsync();
         DisplayDevice();
       } catch (Exception ex) {
         deviceHost.Text = "No disponible";
@@ -700,7 +708,13 @@ namespace EndpointReadinessScanner {
         deviceManufacturer.Text = "No disponible";
         deviceSystemType.Text = "No disponible";
         deviceDate.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+      } finally {
+        loadingDevice = false;
+        if (!IsDisposed) UpdateActionButtons();
       }
+    }
+    Task<Device> ReadDeviceAsync() {
+      return ScanWorkflow.ReadWithTimeoutAsync(GetDevice, TimeSpan.FromSeconds(DeviceQueryTimeoutSeconds));
     }
 
     void DisplayDevice() {
@@ -755,7 +769,7 @@ namespace EndpointReadinessScanner {
         baseline = new JavaScriptSerializer().Deserialize<Baseline>(baselineSnapshot);
         SecurityPolicy.Validate(baseline);
 
-        device = await Task.Run(() => GetDevice());
+        device = await ReadDeviceAsync();
         DisplayDevice();
 
         var checks = CreateChecks();
@@ -797,7 +811,7 @@ namespace EndpointReadinessScanner {
     }
 
     void UpdateActionButtons() {
-      scan.Enabled = !isScanning && operatorSession != null && operatorSession.Identity != null;
+      scan.Enabled = !isScanning && !loadingDevice && operatorSession != null && operatorSession.Identity != null;
       logout.Enabled = !isScanning && operatorSession != null;
       copySummary.Enabled = !isScanning;
       evidence.Enabled = !isScanning && evidenceReady && Directory.Exists(evidenceFolder);
@@ -819,7 +833,7 @@ namespace EndpointReadinessScanner {
         byte[] currentBytes = SecurityPolicy.ReadBaseline(root);
         SecurityPolicy.VerifyBaseline(currentBytes, SecurityPolicy.ApprovedBaselineHash());
         string currentBaseline = Encoding.UTF8.GetString(currentBytes).TrimStart('\ufeff');
-        Device currentDevice = await Task.Run(() => GetDevice());
+        Device currentDevice = await ReadDeviceAsync();
         ScanWorkflow.ValidateRevalidationContext(baselineSnapshot, currentBaseline, device, currentDevice);
         device = currentDevice;
         DisplayDevice();
@@ -954,6 +968,7 @@ namespace EndpointReadinessScanner {
     Device GetDevice() {
       var d = new Device {
         Hostname = Environment.MachineName,
+        UBR = -1,
         User = Environment.UserDomainName + "\\" + Environment.UserName,
         ValidationDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
       };
@@ -962,8 +977,9 @@ namespace EndpointReadinessScanner {
       ushort[] chassisTypes = null;
 
       try {
-        using (var s = new ManagementObjectSearcher("SELECT Manufacturer,Model,Domain,PCSystemType FROM Win32_ComputerSystem"))
-          foreach (ManagementObject o in s.Get()) {
+        using (var s = DeviceQuery("SELECT Manufacturer,Model,Domain,PCSystemType FROM Win32_ComputerSystem"))
+        using (var rows = s.Get())
+          foreach (ManagementObject o in rows) using (o) {
             d.Manufacturer = ("" + o["Manufacturer"]).Trim();
             d.Model = ("" + o["Model"]).Trim();
             d.Domain = ("" + o["Domain"]).Trim();
@@ -973,16 +989,18 @@ namespace EndpointReadinessScanner {
       } catch { }
 
       try {
-        using (var s = new ManagementObjectSearcher("SELECT SerialNumber FROM Win32_BIOS"))
-          foreach (ManagementObject o in s.Get()) {
+        using (var s = DeviceQuery("SELECT SerialNumber FROM Win32_BIOS"))
+        using (var rows = s.Get())
+          foreach (ManagementObject o in rows) using (o) {
             d.Serial = ("" + o["SerialNumber"]).Trim();
             break;
           }
       } catch { }
 
       try {
-        using (var s = new ManagementObjectSearcher("SELECT ChassisTypes FROM Win32_SystemEnclosure"))
-          foreach (ManagementObject o in s.Get()) {
+        using (var s = DeviceQuery("SELECT ChassisTypes FROM Win32_SystemEnclosure"))
+        using (var rows = s.Get())
+          foreach (ManagementObject o in rows) using (o) {
             if (o["ChassisTypes"] != null) chassisTypes = (ushort[])o["ChassisTypes"];
             break;
           }
@@ -994,9 +1012,11 @@ namespace EndpointReadinessScanner {
         using (var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")) {
           if (k != null) {
             d.Windows = "" + k.GetValue("ProductName");
+            d.EditionId = "" + k.GetValue("EditionID");
             d.Version = "" + k.GetValue("DisplayVersion");
             d.Build = "" + k.GetValue("CurrentBuildNumber");
-            int.TryParse("" + k.GetValue("UBR"), out d.UBR);
+            int ubr;
+            if (int.TryParse("" + k.GetValue("UBR"), out ubr) && ubr >= 0) d.UBR = ubr;
 
             int build;
             if (int.TryParse(d.Build, out build) && build >= 22000 && d.Windows.StartsWith("Windows 10", StringComparison.OrdinalIgnoreCase))
@@ -1006,6 +1026,11 @@ namespace EndpointReadinessScanner {
       } catch { }
 
       return d;
+    }
+    internal static ManagementObjectSearcher DeviceQuery(string query) {
+      var search = new ManagementObjectSearcher(query);
+      search.Options.Timeout = TimeSpan.FromSeconds(DeviceQueryTimeoutSeconds / 3);
+      return search;
     }
 
     static string DetermineSystemType(string model, string manufacturer, int pcSystemType, ushort[] chassisTypes) {
@@ -1130,78 +1155,26 @@ namespace EndpointReadinessScanner {
     }
 
     ScanResult CheckSoftware() {
-      var list = baseline.RequiredSoftware ?? new List<Rule>();
-      if (!list.Any()) return Result("Software base", "ADVERTENCIA", "Software definido en Baseline.json", "No hay software configurado.", "No se puede validar sin una lista.", "Configure RequiredSoftware.");
-
-      var allInstalled = Installed();
-      var d = new List<string>();
-      var p = new List<string>();
-
-      foreach (var r in list) {
-        var found = FindMatchingSoftware(allInstalled, r);
-        if (found == null) {
-          d.Add("• " + r.Name + ": NO INSTALADO");
-          if (r.Required) p.Add(r.Name + ": no instalado en el equipo");
-        } else {
-          string versionText = string.IsNullOrWhiteSpace(found.DisplayVersion) ? "Versión no detectada" : found.DisplayVersion;
-          d.Add("• " + r.Name + ": INSTALADO (Versión " + versionText + ")");
-
-          if (r.Required && !string.IsNullOrWhiteSpace(r.MinimumVersion)) {
-            Version vInstalled, vMin;
-            if (!System.Version.TryParse(found.DisplayVersion, out vInstalled) || !System.Version.TryParse(r.MinimumVersion, out vMin) || vInstalled < vMin) {
-              p.Add(r.Name + ": versión instalada (" + versionText + ") es inferior a la mínima requerida (" + r.MinimumVersion + ")");
-            }
-          }
-        }
+      var rules = baseline.RequiredSoftware ?? new List<Rule>();
+      if (rules.Count == 0) return Result("Software base", "ADVERTENCIA", "Software definido en Baseline.json", "No hay software configurado.", "No se puede validar sin una lista.", "Configure RequiredSoftware.");
+      var inventory = AgentInspection.ReadSoftware(rules);
+      var details = new List<string>();
+      var failures = new List<string>();
+      var unknown = new List<string>();
+      foreach (var rule in rules) {
+        var check = SoftwareVerification.Evaluate(rule, inventory, SoftwareVerification.ReadBinary);
+        details.Add("[" + (rule.Required ? check.Status : "OPCIONAL") + "] " + rule.Name + ": " + check.Details);
+        if (rule.Required && check.Status == "FALLA") failures.Add(rule.Name);
+        else if (rule.Required && check.Status != "OK") unknown.Add(rule.Name);
       }
-
-      string detected = string.Join("\r\n", d);
-      return p.Any() ? Result("Software base", "FALLA", "Software base instalado y actualizado según baseline", detected, string.Join("\r\n", p), "Instale o actualice las aplicaciones indicadas y revalide.") : Result("Software base", "OK", "Software base instalado y actualizado según baseline", detected, "", "");
+      if (inventory.Errors.Count > 0) details.Add("Inventario parcial: " + string.Join("; ", inventory.Errors.Distinct().Take(10)));
+      string status = failures.Count > 0 ? "FALLA" : unknown.Count > 0 ? "NO EVALUADO" : "OK";
+      return Result("Software base", status, "Presencia del binario del producto y versión verificables según baseline", string.Join("\r\n", details),
+        string.Join(", ", failures.Concat(unknown)), status == "OK" ? "" : "Revise instalación, perfil y versión. Los registros sin binario verificable requieren revisión manual.");
     }
 
     SoftwareInfo FindMatchingSoftware(List<SoftwareInfo> apps, Rule rule) {
-      if (apps == null || rule == null) return null;
-      // Literal product names and word boundaries; no substring or regex matching.
-      return apps.Where(app => AgentInspection.MatchesSoftware(app, rule))
-        .OrderByDescending(app => { System.Version version; return System.Version.TryParse(app.DisplayVersion, out version) ? version : new System.Version(0, 0); }).FirstOrDefault();
-    }
-
-    /// <summary>Lee el registro de Windows (HKLM y HKCU, 32 y 64 bits) sin utilizar cmd ni powershell.</summary>
-    List<SoftwareInfo> Installed() {
-      var x = new List<SoftwareInfo>();
-      var keys = new List<Tuple<RegistryKey, string>> {
-        Tuple.Create(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
-        Tuple.Create(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
-        Tuple.Create(Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
-        Tuple.Create(Registry.CurrentUser, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall")
-      };
-
-      foreach (var pair in keys) {
-        try {
-          using (var k = pair.Item1.OpenSubKey(pair.Item2)) {
-            if (k == null) continue;
-            foreach (var n in k.GetSubKeyNames()) {
-              try {
-                using (var a = k.OpenSubKey(n)) {
-                  if (a == null) continue;
-                  var name = "" + a.GetValue("DisplayName");
-                  if (string.IsNullOrWhiteSpace(name)) continue;
-
-                  var version = "" + a.GetValue("DisplayVersion");
-                  var installLoc = "" + a.GetValue("InstallLocation");
-
-                  x.Add(new SoftwareInfo {
-                    DisplayName = name.Trim(),
-                    DisplayVersion = (version ?? "").Trim(),
-                    InstallLocation = (installLoc ?? "").Trim()
-                  });
-                }
-              } catch { }
-            }
-          }
-        } catch { }
-      }
-      return x;
+      return SoftwareVerification.FindVerified(apps, rule, SoftwareVerification.ReadBinary);
     }
 
     ScanResult CheckWindows() {
@@ -1224,7 +1197,7 @@ namespace EndpointReadinessScanner {
       }
     }
 
-    ScanResult CheckWindowsUpdate() { return RunOnSta(CheckWindowsUpdateCore); }
+    ScanResult CheckWindowsUpdate() { return RunOnSta(CheckWindowsUpdateCore, baseline.ScanTimeoutSeconds); }
 
     ScanResult CheckWindowsUpdateCore() {
       object session = null, searcher = null, searchResult = null, updates = null, systemInfo = null;
@@ -1279,12 +1252,13 @@ namespace EndpointReadinessScanner {
     static void ComPropertySet(object value, string name, object propertyValue) { value.GetType().InvokeMember(name, BindingFlags.SetProperty, null, value, new[] { propertyValue }); }
     static object ComMethod(object value, string name, params object[] arguments) { return value.GetType().InvokeMember(name, BindingFlags.InvokeMethod, null, value, arguments); }
     static string RootExceptionMessage(Exception exception) { while (exception.InnerException != null) exception = exception.InnerException; return exception.Message; }
-    static ScanResult RunOnSta(Func<ScanResult> action) {
-      ScanResult result = null; Exception error = null;
-      var thread = new Thread(() => { try { result = action(); } catch (Exception e) { error = e; } });
-      thread.IsBackground = true; thread.SetApartmentState(ApartmentState.STA); thread.Start(); thread.Join();
-      if (error != null) throw error;
-      return result;
+    internal static ScanResult RunOnSta(Func<ScanResult> action, int timeoutSeconds) {
+      var completion = new TaskCompletionSource<ScanResult>();
+      var thread = new Thread(() => {
+        try { completion.SetResult(action()); } catch (Exception error) { completion.SetException(error); }
+      });
+      thread.IsBackground = true; thread.SetApartmentState(ApartmentState.STA); thread.Start();
+      return ScanWorkflow.AwaitQueryAsync(completion.Task, TimeSpan.FromSeconds(timeoutSeconds)).GetAwaiter().GetResult();
     }
 
     ScanResult CheckCorporateWifi() {
@@ -1350,22 +1324,25 @@ namespace EndpointReadinessScanner {
 
     void CreateEvidence() {
       evidenceReady = false;
+      evidenceFolder = null;
+      pdfPath = null;
       Guid parsedScanId;
       if (scanOperator == null || !Guid.TryParse(scanId, out parsedScanId)) throw new InvalidOperationException("La evidencia requiere un operador identificado y un ID de revisión.");
+      if (device == null || !ScanWorkflow.IsComplete(results)) throw new InvalidOperationException("La evidencia requiere el equipo y los siete controles completos.");
       var now = DateTime.Now;
       string serial = Regex.Replace(device.Serial ?? "UNKNOWN", @"[^a-zA-Z0-9._-]", "_");
-      if (evidenceFolder == null) evidenceFolder = EvidenceStore.NewRun(storageRoot, serial, now);
-      EvidenceStore.RejectLinks(evidenceFolder);
-      foreach (string name in new[] { "Resultado.json", "Resumen.txt", "Auditoria.log", "Reporte.pdf", "Integrity.json" })
-        EvidenceStore.RejectLinks(Path.Combine(evidenceFolder, name));
       string final = ScanWorkflow.IsReady(results) ? "APTO PARA ENTREGA" : "NO APTO PARA ENTREGA";
       var data = new { ScanId = scanId, Operator = scanOperator, Scanner = new { Name = "Appta Scanner", Version, SHA256 = SecurityPolicy.Hash(File.ReadAllBytes(Application.ExecutablePath)) }, BaselineVersion = baseline.BaselineVersion, BaselineSHA256 = SecurityPolicy.ApprovedBaselineHash(), BaselineTrust = "EmbeddedReleasePin", Device = device, Execution = new { ExecutedBy = Environment.UserDomainName + "\\" + Environment.UserName, Date = started.ToString("yyyy-MM-dd"), Time = started.ToString("HH:mm:ss"), LastCompleted = now.ToString("o"), Revalidations = revalidations }, Results = results, FinalResult = final };
-      File.WriteAllText(Path.Combine(evidenceFolder, "Resultado.json"), new JavaScriptSerializer().Serialize(data), Encoding.UTF8);
-      File.WriteAllLines(Path.Combine(evidenceFolder, "Resumen.txt"), new[] { "Appta Scanner " + Version, "Equipo: " + device.Hostname, "Marca: " + device.Manufacturer, "Modelo: " + device.Model, "Tipo: " + device.SystemType, "Serial: " + device.Serial, "Cuenta de Windows: " + device.User, "Operador Appta Scanner: " + scanOperator.Name + " <" + scanOperator.Email + ">", "ID operador: " + scanOperator.UserId, "ID revisión: " + scanId, "Fecha Validación: " + device.ValidationDate, "Resultado: " + final, "" }.Concat(results.Select(r => "[" + r.Status + "] " + r.Name + " - " + r.Problem)), Encoding.UTF8);
-      File.WriteAllText(Path.Combine(evidenceFolder, "Auditoria.log"), "ID revisión: " + scanId + "\r\nOperador Appta Scanner: " + scanOperator.Email + "\r\nID operador: " + scanOperator.UserId + "\r\nInicio: " + started.ToString("o") + "\r\nFin: " + DateTime.Now.ToString("s") + "\r\nResultado: " + final, Encoding.UTF8);
-      pdfPath = Path.Combine(evidenceFolder, "Reporte.pdf");
-      PdfReportWriter.Save(pdfPath, device, results, Version, baseline.BaselineVersion, started, now, revalidations, scanOperator, scanId);
-      EvidenceStore.Seal(evidenceFolder, Application.ExecutablePath, SecurityPolicy.ApprovedBaselineHash(), baseline.BaselineVersion);
+      string published = EvidenceStore.PublishRun(storageRoot, serial, now, Application.ExecutablePath,
+        SecurityPolicy.ApprovedBaselineHash(), baseline.BaselineVersion, folder => {
+          // Generate the PDF first: a PDF failure must not leave an approved JSON.
+          PdfReportWriter.Save(Path.Combine(folder, "Reporte.pdf"), device, results, Version, baseline.BaselineVersion, started, now, revalidations, scanOperator, scanId);
+          File.WriteAllText(Path.Combine(folder, "Resultado.json"), new JavaScriptSerializer().Serialize(data), Encoding.UTF8);
+          File.WriteAllLines(Path.Combine(folder, "Resumen.txt"), new[] { "Appta Scanner " + Version, "Equipo: " + device.Hostname, "Marca: " + device.Manufacturer, "Modelo: " + device.Model, "Tipo: " + device.SystemType, "Serial: " + device.Serial, "Cuenta de Windows: " + device.User, "Operador Appta Scanner: " + scanOperator.Name + " <" + scanOperator.Email + ">", "ID operador: " + scanOperator.UserId, "ID revisión: " + scanId, "Fecha Validación: " + device.ValidationDate, "Resultado: " + final, "" }.Concat(results.Select(r => "[" + r.Status + "] " + r.Name + " - " + r.Problem)), Encoding.UTF8);
+          File.WriteAllText(Path.Combine(folder, "Auditoria.log"), "ID revisión: " + scanId + "\r\nOperador Appta Scanner: " + scanOperator.Email + "\r\nID operador: " + scanOperator.UserId + "\r\nInicio: " + started.ToString("o") + "\r\nFin: " + now.ToString("s") + "\r\nResultado: " + final, Encoding.UTF8);
+        });
+      evidenceFolder = published;
+      pdfPath = Path.Combine(published, "Reporte.pdf");
       evidenceReady = true;
       Log("Evidence created: " + scanId);
     }

@@ -51,13 +51,15 @@ class StandaloneConfigurationCheck {
       policy.GetMethod("Validate", flags).Invoke(null, new[] { baseline });
       var values = serializer.Deserialize<Dictionary<string, object>>(json);
       string version = (string)values["BaselineVersion"];
-      if (version != assembly.GetName().Version.ToString(3)) throw new Exception("Release and configuration versions differ.");
+      if (string.IsNullOrWhiteSpace(version)) throw new Exception("The embedded policy has no version.");
+      // Scanner fixes can preserve an unchanged policy version. The embedded
+      // resource/hash, not equality of these independent versions, pins it.
       byte[] repeated = (byte[])load.Invoke(null, new object[] { directory });
       if (Convert.ToBase64String(bytes) != Convert.ToBase64String(repeated))
         throw new Exception("The revalidation loader returned different configuration.");
       if (Directory.GetFiles(directory).Length != 1)
         throw new Exception("The loader unexpectedly created companion files.");
-      Console.WriteLine("PASS: released EXE " + version + " loads and validates its configuration twice with no external JSON.");
+      Console.WriteLine("PASS: EXE " + assembly.GetName().Version.ToString(3) + " loads and validates policy " + version + " twice with no external JSON.");
       return 0;
     } catch (Exception error) {
       while (error.InnerException != null) error = error.InnerException;

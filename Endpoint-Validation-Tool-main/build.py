@@ -32,7 +32,7 @@ speech_candidates = list((framework / 'assembly' / 'GAC_MSIL' / 'System.Speech')
 if not speech_candidates:
     raise RuntimeError('System.Speech.dll from .NET Framework 4.x is required to compile the application.')
 common += ['/r:' + str(speech_candidates[0])]
-sources = [str(SOURCE_DIR / name) for name in ['EndpointReadinessScanner.cs', 'NativeSecurityChecks.cs', 'WifiProfileReader.cs', 'WindowsUpdateDetails.cs', 'AgentInspection.cs', 'LocalAdminInspection.cs', 'ControlDetailsView.cs', 'ScanVoiceAnnouncer.cs', 'RecordedVoicePack.cs', 'ScanWorkflow.cs', 'PdfReportWriter.cs', 'PdfReportOpener.cs', 'SecurityPolicy.cs', 'EvidenceStore.cs', 'DiagnosticLog.cs', 'DesktopLauncher.cs', 'StartupAccess.cs', 'OperatorAuthentication.cs', 'OperatorLoginForm.cs', 'AssemblyInfo.cs']]
+sources = [str(SOURCE_DIR / name) for name in ['EndpointReadinessScanner.cs', 'NativeSecurityChecks.cs', 'WifiProfileReader.cs', 'WindowsUpdateDetails.cs', 'AgentInspection.cs', 'SoftwareVerification.cs', 'LocalAdminInspection.cs', 'ControlDetailsView.cs', 'ScanVoiceAnnouncer.cs', 'RecordedVoicePack.cs', 'ScanWorkflow.cs', 'PdfReportWriter.cs', 'PdfReportOpener.cs', 'SecurityPolicy.cs', 'EvidenceStore.cs', 'DiagnosticLog.cs', 'DesktopLauncher.cs', 'StartupAccess.cs', 'OperatorAuthentication.cs', 'OperatorLoginForm.cs', 'AssemblyInfo.cs']]
 common.append('/resource:' + str(ROOT / 'Baseline.json') + ',EndpointReadinessScanner.ApprovedBaseline.json')
 icon_path = ROOT / 'Resources' / 'APPTA.ico'
 if not icon_path.is_file():
@@ -56,7 +56,7 @@ if args.test or args.native_smoke or args.admins_smoke or args.updates_smoke or 
     with tempfile.TemporaryDirectory(prefix='EndpointScannerTests_') as folder:
         output = Path(folder) / 'Tests.exe'
         subprocess.run(common + ['/target:exe', '/main:NativeChecksTests', '/out:' + str(output)]
-                       + sources + [str(ROOT / 'Tests' / name) for name in ['NativeChecksTests.cs', 'ScanVoiceTests.cs', 'WorkflowTests.cs', 'SecurityTests.cs', 'OperatorAuthTests.cs', 'AgentInspectionTests.cs', 'MetadataDiagnosticsTests.cs', 'WifiPolicyTests.cs', 'LocalAdminTests.cs', 'HardeningTests.cs']], cwd=ROOT, check=True)
+                       + sources + [str(ROOT / 'Tests' / name) for name in ['NativeChecksTests.cs', 'ScanVoiceTests.cs', 'WorkflowTests.cs', 'SecurityTests.cs', 'OperatorAuthTests.cs', 'AgentInspectionTests.cs', 'MetadataDiagnosticsTests.cs', 'WifiPolicyTests.cs', 'LocalAdminTests.cs', 'HardeningTests.cs', 'ScannerCorrectionTests.cs']], cwd=ROOT, check=True)
         command = [str(output)] + (['--native-smoke'] if args.native_smoke else [])
         if args.admins_smoke:
             command += ['--admins-smoke']

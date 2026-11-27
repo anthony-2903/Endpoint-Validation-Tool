@@ -74,7 +74,7 @@ static class WorkflowTests {
         Set(form, "scanId", "33333333-3333-4333-8333-333333333333");
         Set(form, "storageRoot", folder);
         Set(form, "device", new Device { Hostname = "EQUIPO-PRUEBA", Serial = "DEMO-001", Build = "26100" });
-        Set(form, "baseline", new Baseline { BaselineVersion = SecurityPolicy.Version });
+        Set(form, "baseline", new JavaScriptSerializer().Deserialize<Baseline>(Encoding.UTF8.GetString(SecurityPolicy.EmbeddedBaseline()).TrimStart('\ufeff')));
         Set(form, "started", new DateTime(2026,9,30,10,15,0));
         var results = (List<ScanResult>)Field(form, "results"); results.AddRange(Sample());
         Call(form, "UpdateActionButtons");
@@ -102,6 +102,12 @@ static class WorkflowTests {
         var integrity = new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(second, "Integrity.json")));
         var hashes = (Dictionary<string,object>)integrity["Files"];
         Assert((string)hashes["Reporte.pdf"] == SecurityPolicy.Hash(File.ReadAllBytes(Path.Combine(second, "Reporte.pdf"))), "Manifest matches the PDF bytes");
+        Assert(EvidenceStore.IsCompleteRun(second), "Scanner publishes only a complete verified run with its completion marker");
+        Set(form, "evidenceFolder", first);
+        using (var previousLocked = new FileStream(pdf, FileMode.Open, FileAccess.Read, FileShare.None)) {
+          Call(form, "CreateEvidence");
+          Assert((string)Field(form, "evidenceFolder") != first && EvidenceStore.IsCompleteRun((string)Field(form, "evidenceFolder")), "Retrying evidence generation never overwrites a locked historical report");
+        }
         Assert(!((Button)Field(form, "revalidate")).Enabled, "All-OK session disables unnecessary partial scan");
         Set(form, "isScanning", true); Call(form, "UpdateActionButtons");
         Assert(new[] {"scan","revalidate","openPdf","evidence","copySummary"}.All(name => !((Button)Field(form,name)).Enabled), "Actions are disabled while scanning");

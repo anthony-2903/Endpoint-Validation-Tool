@@ -26,7 +26,7 @@ static class SecurityTests {
     Assert(SecurityPolicy.WindowsConfigurationError(new WindowsRule { MinimumUBR = 10 }) != null, "A configured UBR requires a Windows build for comparison");
     Assert(SecurityPolicy.WindowsConfigurationError(new WindowsRule { ApprovedKB = new List<string> { "invalid" } }) != null, "Optional mode still rejects invalid configured KB identifiers");
     Assert(SecurityPolicy.WindowsConfigurationError(new WindowsRule { Edition = "Enterprise", MinimumBuild = "26100", MinimumUBR = 0 }) == null, "Explicit Windows standard accepts zero UBR as a deliberate threshold");
-    var windowsDevice = new Device { Windows = "Windows 11 Enterprise", Build = "26100", UBR = 7000 };
+    var windowsDevice = new Device { Windows = "Windows 11 Enterprise", EditionId = "Enterprise", Build = "26100", UBR = 7000 };
     var hotfixes = new[] { "KB5050000" };
     var pendingWindows = SecurityPolicy.EvaluateWindows(emptyWindowsRule, windowsDevice, hotfixes, true);
     Assert(pendingWindows.Status == "ADVERTENCIA", "Strict mode warns when corporate Windows thresholds are missing");
@@ -127,7 +127,7 @@ static class SecurityTests {
       Assert(standalone.SequenceEqual(embedded), "EXE-only download loads its embedded baseline without an external JSON");
       var baseline = new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<Baseline>(System.Text.Encoding.UTF8.GetString(standalone).TrimStart('\ufeff'));
       SecurityPolicy.Validate(baseline);
-      Assert(baseline.BaselineVersion == SecurityPolicy.Version && SecurityPolicy.Hash(standalone) == SecurityPolicy.ApprovedBaselineHash(), "Standalone configuration belongs to this release and passes its original validation");
+      Assert(!string.IsNullOrWhiteSpace(baseline.BaselineVersion) && SecurityPolicy.Hash(standalone) == SecurityPolicy.ApprovedBaselineHash(), "Standalone configuration belongs to this release and passes its original validation");
       Assert(!File.Exists(path), "Loading the standalone baseline does not create files in the download folder");
       File.WriteAllBytes(path, embedded);
       Assert(SecurityPolicy.ReadBaseline(folder).SequenceEqual(embedded), "An exact external release baseline remains supported");
@@ -135,7 +135,7 @@ static class SecurityTests {
       bool rejected = false;
       try { SecurityPolicy.ReadBaseline(folder); } catch (InvalidOperationException) { rejected = true; }
       Assert(rejected, "A modified external baseline is rejected instead of being silently replaced");
-      File.WriteAllText(path, System.Text.Encoding.UTF8.GetString(embedded).Replace(SecurityPolicy.Version, "0.0.0"));
+      File.WriteAllText(path, System.Text.Encoding.UTF8.GetString(embedded).Replace(baseline.BaselineVersion, "0.0.0"));
       rejected = false;
       try { SecurityPolicy.ReadBaseline(folder); } catch (InvalidOperationException) { rejected = true; }
       Assert(rejected, "An external baseline from another release cannot override the embedded rules");

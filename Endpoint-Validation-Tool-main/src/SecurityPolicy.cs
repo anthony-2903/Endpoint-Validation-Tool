@@ -7,7 +7,7 @@ using System.Text;
 
 namespace EndpointReadinessScanner {
   internal static class SecurityPolicy {
-    internal const string Version = "1.6.16";
+    internal const string Version = "1.6.17";
     internal static string Hash(byte[] value) {
       using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(value)).Replace("-", "").ToLowerInvariant();
     }
@@ -111,7 +111,10 @@ namespace EndpointReadinessScanner {
       var problems = new List<string>();
       if (!System.Text.RegularExpressions.Regex.IsMatch(device.Windows, @"^Windows (10|11)(\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
         problems.Add("Se requiere Windows 10 o Windows 11.");
-      if (!string.IsNullOrWhiteSpace(rule.Edition) && device.Windows.IndexOf(rule.Edition.Trim(), StringComparison.OrdinalIgnoreCase) < 0) problems.Add("Edición requerida: " + rule.Edition);
+      if (!string.IsNullOrWhiteSpace(rule.Edition)) {
+        if (string.IsNullOrWhiteSpace(device.EditionId)) return new ProtectionCheck("NO EVALUADO", "No se pudo consultar EditionID para comprobar la edición exacta de Windows.");
+        if (!string.Equals(CanonicalEdition(rule.Edition), device.EditionId.Trim(), StringComparison.OrdinalIgnoreCase)) problems.Add("Edición requerida: " + rule.Edition + "; EditionID detectado: " + device.EditionId);
+      }
       if (!string.IsNullOrWhiteSpace(rule.MinimumBuild)) {
         int minimumBuild = int.Parse(rule.MinimumBuild);
         if (currentBuild < minimumBuild) problems.Add("Build mínimo: " + minimumBuild);
@@ -123,6 +126,22 @@ namespace EndpointReadinessScanner {
         "; build mínimo: " + (string.IsNullOrWhiteSpace(rule.MinimumBuild) ? "sin mínimo" : rule.MinimumBuild + "; UBR mínimo en ese build: " + rule.MinimumUBR) +
         "; KB requeridas: " + (rule.ApprovedKB == null || rule.ApprovedKB.Count == 0 ? "ninguna configurada" : string.Join(", ", rule.ApprovedKB));
       return new ProtectionCheck(problems.Any() ? "FALLA" : "OK", problems.Any() ? string.Join("\r\n", problems) : scope);
+    }
+    internal static string CanonicalEdition(string edition) {
+      string value = System.Text.RegularExpressions.Regex.Replace((edition ?? "").Trim(), @"^Windows\s+(?:10|11)\s+", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+      switch (value.ToLowerInvariant()) {
+        case "pro": return "Professional";
+        case "pro n": return "ProfessionalN";
+        case "pro education": return "ProfessionalEducation";
+        case "pro education n": return "ProfessionalEducationN";
+        case "pro for workstations": return "ProfessionalWorkstation";
+        case "pro n for workstations": return "ProfessionalWorkstationN";
+        case "home": return "Core";
+        case "home n": return "CoreN";
+        case "home single language": return "CoreSingleLanguage";
+        case "enterprise multi-session": return "ServerRdsh";
+        default: return value;
+      }
     }
     internal static int UpdateServer(string source) {
       if (source == null || source == "Default") return 0;

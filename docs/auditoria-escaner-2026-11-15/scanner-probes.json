@@ -1,0 +1,126 @@
+{
+  "released": {
+    "assemblyVersion": "1.6.16.0",
+    "scope": "Synthetic method-level probes; no real endpoint scan, registry changes, authentication or network calls",
+    "observations": [
+      {
+        "id": "P01",
+        "label": "Altered external baseline rejected",
+        "observed": true
+      },
+      {
+        "id": "P02",
+        "label": "Suspended BitLocker with 100 percent encryption",
+        "observed": "FALLA"
+      },
+      {
+        "id": "P03",
+        "label": "Antivirus query failure cannot pass",
+        "observed": "NO EVALUADO"
+      },
+      {
+        "id": "P04",
+        "label": "Successful local update query with catalog freshness unknown",
+        "observed": "OK"
+      },
+      {
+        "id": "P05",
+        "label": "Connected open TEMP network under current exception",
+        "observed": "OK"
+      },
+      {
+        "id": "P06",
+        "label": "Fabricated software inventory entry with nonexistent path selected",
+        "observed": true
+      },
+      {
+        "id": "P07",
+        "label": "Agent inventory and Running state without console evidence",
+        "observed": "OK"
+      },
+      {
+        "id": "P08",
+        "label": "Edition Pro accepts Pro Education through substring comparison",
+        "observed": "OK"
+      },
+      {
+        "id": "P09",
+        "label": "Required support account disabled but still administrator",
+        "observed": "OK"
+      },
+      {
+        "id": "P10",
+        "label": "PDF failure leaves partial evidence",
+        "observed": {
+          "forcedWriteFailed": true,
+          "jsonVerdict": "APTO PARA ENTREGA",
+          "manifestExists": false,
+          "uiEvidenceReady": false
+        }
+      }
+    ],
+    "sha256": "43fe8d72214f2fb3846f164417cc1467b775dc2987c871d4acbd715505652dc3"
+  },
+  "current_sources": {
+    "assemblyVersion": "1.6.16.0",
+    "scope": "Synthetic method-level probes; no real endpoint scan, registry changes, authentication or network calls",
+    "observations": [
+      {
+        "id": "P01",
+        "label": "Altered external baseline rejected",
+        "observed": true
+      },
+      {
+        "id": "P02",
+        "label": "Suspended BitLocker with 100 percent encryption",
+        "observed": "FALLA"
+      },
+      {
+        "id": "P03",
+        "label": "Antivirus query failure cannot pass",
+        "observed": "NO EVALUADO"
+      },
+      {
+        "id": "P04",
+        "label": "Successful local update query with catalog freshness unknown",
+        "observed": "OK"
+      },
+      {
+        "id": "P05",
+        "label": "Connected open TEMP network under current exception",
+        "observed": "OK"
+      },
+      {
+        "id": "P06",
+        "label": "Fabricated software inventory entry with nonexistent path selected",
+        "observed": true
+      },
+      {
+        "id": "P07",
+        "label": "Agent inventory and Running state without console evidence",
+        "observed": "OK"
+      },
+      {
+        "id": "P08",
+        "label": "Edition Pro accepts Pro Education through substring comparison",
+        "observed": "OK"
+      },
+      {
+        "id": "P09",
+        "label": "Required support account disabled but still administrator",
+        "observed": "OK"
+      },
+      {
+        "id": "P10",
+        "label": "PDF failure leaves partial evidence",
+        "observed": {
+          "forcedWriteFailed": true,
+          "jsonVerdict": "APTO PARA ENTREGA",
+          "manifestExists": false,
+          "uiEvidenceReady": false
+        }
+      }
+    ],
+    "sha256": "c3aec9da6520a61a2ad0f6c91298fbe8d9208b49bd5f566f031303756fa52631"
+  }
+}

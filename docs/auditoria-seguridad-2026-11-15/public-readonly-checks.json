@@ -1,0 +1,35 @@
+[
+  {
+    "name": "portal",
+    "status": 403,
+    "headers": {
+      "Content-Security-Policy": null,
+      "X-Frame-Options": "SAMEORIGIN",
+      "X-Content-Type-Options": null,
+      "Referrer-Policy": "same-origin",
+      "Strict-Transport-Security": null,
+      "Permissions-Policy": null
+    }
+  },
+  {
+    "name": "download_anonymous",
+    "status": 403
+  },
+  {
+    "name": "direct_download_anonymous",
+    "status": 403
+  },
+  {
+    "name": "roles_anonymous",
+    "status": 401
+  },
+  {
+    "name": "auth_public_settings",
+    "status": 200,
+    "selected_settings": {
+      "disable_signup": true,
+      "mailer_autoconfirm": false,
+      "phone_autoconfirm": false
+    }
+  }
+]

@@ -1,5 +1,5 @@
-Evidence/
-Logs/
+/Evidence/
+/Logs/
 
 # Never version signing private keys
 *.pfx
@@ -11,5 +11,11 @@ Logs/
 !.env.example
 .wrangler/
 
-# Locally built scanner candidates; never replace the distributed EXE implicitly.
-/Endpoint-Validation-Tool-main/candidates/
+
+# Generated output, local runtime data and dependency caches
+/artifacts/
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+__pycache__/

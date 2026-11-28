@@ -1,14 +1,38 @@
 {
-  "$schema": "./website/node_modules/wrangler/config-schema.json",
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "endpoint-validation-tool",
   "compatibility_date": "2026-10-03",
   "assets": {
-    "directory": "./website/out",
+    "directory": "./apps/frontend/out",
     "not_found_handling": "404-page",
     "binding": "ASSETS",
     "run_worker_first": true
   },
-  "main": "website/worker/index.ts",
-  "triggers": { "crons": ["0 4,12,20 * * *"] },
-  "observability": { "enabled": true }
+  "main": "backend/download-worker/src/index.ts",
+  "triggers": {
+    "crons": [
+      "0 4,12,20 * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true
+  },
+  "ratelimits": [
+    {
+      "name": "DOWNLOAD_LIMITER",
+      "namespace_id": "2026112801",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    },
+    {
+      "name": "REPORT_LIMITER",
+      "namespace_id": "2026112802",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    }
+  ]
 }

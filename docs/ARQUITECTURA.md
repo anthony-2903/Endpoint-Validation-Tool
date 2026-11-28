@@ -1,116 +1,52 @@
-# Arquitectura del repositorio — 1.6.7
+# Arquitectura y límites de APPTA
 
-## Escritorio
+La organización separa el escáner Windows, la interfaz web y los servicios de servidor. Es un monorepo con una instalación npm para frontend y Worker, y una compilación C# independiente para el escritorio.
 
-`Endpoint-Validation-Tool-main/` es el proyecto principal. `build.py` resuelve sus
-entradas desde esa carpeta, independientemente del directorio de invocación. Compila
-con el compilador de .NET Framework de Windows, integra el baseline y los 49 audios.
+## Áreas y dependencias
 
-| Fuente dentro de src | Responsabilidad |
-| --- | --- |
-| EndpointReadinessScanner.cs | Interfaz Windows Forms, coordinación y consultas principales |
-| SecurityPolicy.cs | Identidad del baseline, validación de reglas y decisiones de seguridad |
-| EvidenceStore.cs | Directorios privados, historial de evidencia y manifiesto de hashes |
-| DesktopLauncher.cs | Apertura de evidencia mediante el escritorio sin elevación |
-| StartupAccess.cs | Verificación del token administrativo antes de abrir la interfaz |
-| NativeSecurityChecks.cs | Consultas nativas de antivirus, firewall y Wi-Fi |
-| ControlDetailsView.cs | Presentación del detalle de cada control |
-| ScanWorkflow.cs | Evaluación con límite de espera y revalidación completa antes del APTO |
-| PdfReportWriter.cs | Generación del reporte PDF |
-| PdfReportOpener.cs | Delegación de apertura de PDF al escritorio |
-| AssemblyInfo.cs | Metadatos y versión del ejecutable |
-| ScanVoiceAnnouncer.cs | Coordinación de los anuncios de voz |
-| RecordedVoicePack.cs | Composición de los audios integrados |
-| EndpointReadinessScanner.manifest | Solicitud de elevación UAC |
+| Área | Entrada | Depende de | Salida |
+| --- | --- | --- | --- |
+| Escáner Windows | `apps/scanner/src/application/Program.cs` | APIs Windows, .NET Framework, Supabase Auth | Evidencias locales y EXE candidato |
+| Frontend | `apps/frontend/app` | Componentes del navegador, configuración pública | Exportación estática en `apps/frontend/out` |
+| Backend de descarga | `backend/download-worker/src/index.ts` | Supabase Auth/REST, manifiesto de distribución | Descargas autorizadas y comprobación programada |
+| Backend administrativo | `backend/supabase/functions/appta-user-admin` | Supabase Auth y operaciones SQL privilegiadas | Administración validada de cuentas |
+| Recursos compartidos | `shared` | Configuración pública y marcas | Entradas comunes sin secretos |
+| Diagnóstico | `tools/diagnostics` | Fuentes/artefactos del repositorio | Resultados de verificaciones |
 
-El manifiesto exige `requireAdministrator`. `Program.Main` verifica el token mediante
-`WindowsPrincipal.IsInRole(Administrator)` antes de construir `ScannerForm`.
-Una cuenta administradora sin elevación o un error de verificación bloquea el inicio.
-No se compara el nombre de usuario: admite cuentas locales o de dominio con permisos.
+El frontend no importa implementaciones del backend. Invoca servicios mediante sus APIs. El Worker importa identificadores públicos y el manifiesto de un artefacto distribuido, y sirve recursos estáticos mediante ASSETS. Las claves privilegiadas pertenecen al entorno del servidor.
 
-La interfaz todavía se ejecuta con elevación: separar una interfaz sin privilegios
-y un helper limitado es una mejora de arquitectura pendiente. La apertura de PDF
-no busca ejecutables en carpetas de usuario ni hereda la elevación del escáner.
-Si no consigue delegar al escritorio, informa la ruta para apertura manual.
+## Organización del escritorio
 
-Si no hay `Baseline.json` externo, el escaneo y la revalidación utilizan el recurso
-integrado de la compilación. Si se proporciona un JSON externo, debe coincidir byte
-a byte, por SHA-256, con ese recurso. Un archivo externo ilegible o alterado bloquea
-la operación. Para cambiar requisitos se genera una nueva compilación.
-El pin integrado no certifica aprobación de TI: se necesita firma y distribución protegida.
+`domain/ScanModels.cs` contiene los modelos de política, dispositivo y resultados. `application/` contiene la entrada, política y flujo. `infrastructure/` agrupa integración Windows, autenticación, evidencia y apertura de archivos. `presentation/` contiene formularios, controles y voz. `properties/` conserva versión y manifiesto UAC. `build.py` enumera explícitamente las fuentes de esas áreas.
 
-En 1.6.15, `LocalAdministrators.RequireLocalAccountsOnly=true` restringe los miembros
-directos de Administradores a usuarios del SAM local. `RequiredLocalUsers` exige que
-`4dm0ns1t3` exista como cuenta local y pertenezca al grupo. Estas reglas se aplican
-aunque `AllowedMembers` esté vacío y `RequireCorporateStandard=false`.
-`LocalAdminInspection` localiza el grupo por SID S-1-5-32-544 y enumera sus miembros
-mediante NetLocalGroupGetMembers, incluyendo grupos y SID sin resolver. Los SID se
-comparan con Win32_UserAccount filtrado por LocalAccount=True. No se usa el prefijo
-del nombre como prueba de origen y no se modifica la pertenencia a ningún grupo.
-La regla `Baseline.json -text` en `.gitattributes` conserva sus bytes exactos al subirlos
-y descargarlos con Git; evita que la conversión CRLF/LF rompa el pin o el empaquetado web.
+Esta separación es de archivos y responsabilidades dentro del mismo ensamblado y namespace. **No es una arquitectura de capas aisladas completamente:** ScannerForm todavía contiene coordinación de consultas y la política utiliza helpers de infraestructura. La interfaz continúa en el proceso elevado. Extraer servicios de consulta y un helper con privilegios limitados sigue siendo trabajo pendiente; no se atribuye a una reorganización de carpetas una reducción de privilegios que no se implementó.
 
-`CorporateWifi.AllowUnencryptedSsids` enumera excepciones de cifrado para SSID ya
-aceptados y comparados por bytes exactos. La versión 1.6.14 incluye solo `MCP-INT-TEMP`;
-`RequireSecurity=true` se conserva para `MCP_INT_CORP`. La excepción no omite conexión,
-permisos de consulta, 802.1X ni perfil cuando esas reglas se exigen. Se muestra en el
-requisito del control y en el PDF, sin alterar el cifrado detectado de la conexión.
+Las consultas conservan sus límites de tiempo y sus reglas actuales. La autenticación se verifica al iniciar y antes de generar evidencia. El baseline se integra como recurso y cualquier archivo externo debe coincidir por hash. La publicación local de evidencias nuevas usa una carpeta provisional y una marca de finalización.
 
-La aprobación de TI es opcional. `RequireCorporateStandard=false` permite completar
-inventarios sin listas/límites corporativos; las restricciones configuradas sí se aplican.
-`WindowsUpdate.RequireFreshCatalog` controla si se exige una consulta de catálogo vigente.
-OK/APTO reflejan estas reglas y el detalle registra los límites no evaluados por configuración.
+## Compilación y artefactos
 
-Cada escaneo o revalidación usa una carpeta nueva en
-`%LOCALAPPDATA%\ApptaScanner\Evidence\AAAA\MM\SERIAL_FECHA_ID`.
-Logs vive bajo la misma raíz de datos. Se restringen permisos al ejecutor y SYSTEM,
-y se rechazan rutas con reparse points. No se borra el historial. Los hashes de
-Integrity.json permiten comparar cambios frente a una copia confiable; el manifiesto
-no está firmado y el propietario conserva capacidad de modificar los archivos.
+El código del escáner es 1.6.17 candidata y su baseline sigue siendo 1.6.16. `apps/scanner/releases/` contiene la distribución 1.6.16 existente y su manifiesto. El build predeterminado genera `artifacts/scanner/build/ApptaScanner.exe`; las candidatas, verificaciones y datos locales no son fuentes ni se incluyen automáticamente en una descarga.
 
-`Tools/generate_voice_assets.py` es de desarrollo. `Tools/sign_release.ps1` firma
-el EXE con un certificado seleccionado en CurrentUser\My; no instala confianza.
+El empaquetador web solo usa el artefacto declarado en `release.json`, verifica su hash y baseline, y genera el nombre público por versión y contenido. Firmar o recompilar cambia los bytes y exige actualizar expresamente el manifiesto tras la aprobación correspondiente. Los hashes y el marcador de evidencia no sustituyen firma, custodia central ni autorización de TI/SOC.
 
-## Web
+Un único lockfile raíz fija la resolución de frontend y Worker. La instalación se realiza con `npm ci`. `wrangler.jsonc` de raíz y el de `backend/download-worker/` apuntan al mismo Worker y recursos; una prueba verifica su configuración de seguridad.
 
-`website/` contiene Next.js y Tailwind, exportados estáticamente a `website/out`.
-La descarga visible usa `components/DownloadSection.tsx`. El empaquetador toma solo
-ApptaScanner.exe del proyecto de escritorio.
-Comprueba que el binario contenga los bytes del baseline antes de publicar el EXE.
-Esto evita errores de empaquetado; no verifica confianza del editor ni ausencia de malware.
+## Pruebas por área
 
-El EXE y su SHA-256 tienen nombre de versión y contenido. Los archivos generados y
-los paquetes anteriores generados se gestionan en public/downloads; no incluyen evidencia,
-logs ni claves privadas. Firma primero y empaqueta después para conservar los bytes firmados.
+- `apps/scanner/tests`: 360 comprobaciones simuladas de escritorio.
+- `apps/frontend/tests`: 7 pruebas de frontend y empaquetado.
+- `backend/download-worker/tests`: 6 pruebas del Worker.
+- `backend/supabase/tests`: 8 pruebas de administración simulada.
+- `tools/diagnostics/check_repository_layout.py`: entradas de compilación, límites de importación, rutas de despliegue y hash del artefacto distribuido.
 
-DownloadConfigurator.tsx, lib/software-package.ts y scripts/source-package.mjs se
-conservan para desarrollo y pruebas. El configurador no está publicado en la página y
-un baseline personalizado sería rechazado por el ejecutable 1.6.7 sin recompilación.
+Las pruebas simuladas no acreditan salud en consolas, RLS remoto, respuesta de Cortex ni instalaciones corporativas reales. Consultar los informes de seguridad para los pendientes de laboratorio y aprobación.
 
-Los logos fuente están en Assets. wrangler.jsonc publica website/out desde la raíz;
-website/wrangler.jsonc ofrece el flujo alternativo desde website.
+## Auditoría e historia
 
-## Documentación y diagnóstico
+Los informes bajo `docs/auditoria-*` conservan las rutas, fechas y evidencias originales. No se reescriben para hacerlos parecer posteriores a la reorganización. [El mapa de migración](REORGANIZACION-2026-11-28.md) traduce esas rutas al árbol actual.
 
-README.md es el mapa del repositorio. docs contiene la arquitectura, correcciones,
-firma y revisiones históricas, que mantienen sus fechas y artefactos originales.
-Tools/Diagnostics compara binarios históricos como bytes sin ejecutarlos.
-Los Baseline.json y README.txt heredados de la raíz son referencias, no entradas de la descarga.
+Los archivos heredados de la raíz están en `archive/legacy` y no participan en el producto. Dependencias, compilaciones y datos reales de endpoints están excluidos de Git. Los reportes producidos por el escáner siguen en `%LOCALAPPDATA%\ApptaScanner`; únicamente las carpetas locales que ya estaban dentro del checkout se conservaron bajo `artifacts/local/scanner`.
 
-## Icono integrado de APPTA
+## Responsabilidades de seguridad
 
-Resources/APPTA.ico se genera desde el logo PNG existente con Tools/generate_app_icon.py.
-La compilación lo agrega como icono Win32 del EXE y recurso administrado para Windows Forms.
-La ventana usa una copia del icono del recurso y la libera al ser eliminada. La descarga conserva
-sus tres archivos; no se requiere un ICO externo para ejecutar. El selector de fuentes incluye
-Resources/*.ico y Resources/*.png para conservar la reproducibilidad de la compilación.
-
-La cabecera integra los logos de APPTA, Chinalco e Indra desde Resources. Las imágenes
-se copian a bitmaps independientes del flujo del recurso y se liberan con sus controles.
-APPTA aparece a la izquierda del título; Chinalco e Indra conservan su posición a la derecha.
-La distribución mantiene las proporciones al redimensionar. HeaderPanel pinta el degradado
-en OnPaintBackground, solicita repintado al redimensionar e invalida los controles hijos
-tras recolocar los logos para eliminar restos de sus posiciones anteriores.
-`build.py --ui-preview CARPETA` renderiza la interfaz con datos ficticios en tamaños mínimo,
-normal, Full HD y 4K, incluyendo la vuelta a tamaño normal,
-sin ejecutar las consultas del equipo.
+Las reglas de permisos se aplican en el backend y en SQL. El frontend revalida la sesion sin decidir autorizaciones. El Worker aplica cabeceras compartidas a todas las respuestas y separa la recepcion de reportes en `src/security-reports.ts`. El escaner comparte una regla de aprobacion entre pantalla, PDF y voz; las herramientas de respaldo no publican versiones. Detalle: [controles implementados](SEGURIDAD-IMPLEMENTADA-2026-11-28.md).

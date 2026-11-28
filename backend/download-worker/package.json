@@ -1,0 +1,15 @@
+{
+  "name": "@appta/download-worker",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "deploy:check": "wrangler deploy --dry-run",
+    "preview": "wrangler dev --port 4179 --ip 127.0.0.1 --local"
+  },
+  "devDependencies": {
+    "wrangler": "4.162.0"
+  }
+}

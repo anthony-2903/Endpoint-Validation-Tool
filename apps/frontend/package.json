@@ -1,0 +1,31 @@
+{
+  "name": "appta-download-center",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/package-release.mjs && next dev --hostname 127.0.0.1",
+    "build": "node scripts/package-release.mjs && next build && node scripts/security-headers.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/package-release.mjs && node --experimental-strip-types --test tests/*.test.mjs",
+    "deploy": "npm --prefix ../.. run deploy",
+    "deploy:check": "npm --prefix ../.. run deploy:check",
+    "preview": "npm --prefix ../.. run preview",
+    "test:admin:live": "node --experimental-strip-types scripts/check-admin-live.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.117.2",
+    "fflate": "^0.8.3",
+    "lucide-react": "^0.468.0",
+    "next": "16.4.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}

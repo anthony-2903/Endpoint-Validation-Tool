@@ -4,13 +4,13 @@ Preparación local del 15 de noviembre de 2026. Se aplicaron las cuatro correcci
 
 ## Candidata y compatibilidad
 
-- Archivo: `Endpoint-Validation-Tool-main/candidates/ApptaScanner-1.6.17-candidate.1.exe`.
+- Archivo: `artifacts/scanner/candidates/ApptaScanner-1.6.17-candidate.1.exe`.
 - Ensamblado y versión de archivo: 1.6.17.0; versión informativa: 1.6.17-candidate.1.
 - SHA-256: `30b38a4201de5d8113442090466d9834956a6007584d8c77035fad5dcada94d9`.
 - Baseline integrado: 1.6.16. Se conserva su contenido y hash; identifica la política, independientemente de la versión del programa que la evalúa.
-- El EXE original `Endpoint-Validation-Tool-main/ApptaScanner.exe` conserva SHA-256 `43fe8d72214f2fb3846f164417cc1467b775dc2987c871d4acbd715505652dc3`.
+- El EXE original `apps/scanner/releases/ApptaScanner.exe` conserva SHA-256 `43fe8d72214f2fb3846f164417cc1467b775dc2987c871d4acbd715505652dc3`.
 
-La web sigue distribuyendo el EXE original. Para una promoción posterior deben acordarse la identificación del paquete y las comprobaciones de publicación. No utilizar el proceso de preparación estándar para esta revisión si se quiere conservar el EXE original, porque ese proceso recompila su ruta habitual. La candidata usa su configuración integrada sin necesitar un archivo externo; si se proporciona uno, tiene que coincidir exactamente con su recurso integrado.
+La web sigue distribuyendo el EXE original. El proceso de preparación compila ahora una candidata en `artifacts/` sin sobrescribir `apps/scanner/releases/`. Promover una candidata exige acordar su identificación, firma si corresponde y comprobaciones de publicación, y actualizar expresamente el manifiesto de distribución. La candidata usa su configuración integrada sin necesitar un archivo externo; si se proporciona uno, debe coincidir exactamente con su recurso integrado.
 
 ## Evidencia completa
 
@@ -55,9 +55,9 @@ Los controles conservan el plazo del baseline. La consulta STA de Windows Update
 Evidencias: `auditoria-escaner-2026-11-15/correcciones-regresion.log` y `auditoria-escaner-2026-11-15/correcciones-probes.json`. La auditoría inicial se conserva en su informe y archivos originales.
 
 ```powershell
-python Endpoint-Validation-Tool-main/build.py --test
-python Endpoint-Validation-Tool-main/build.py --output Endpoint-Validation-Tool-main/candidates/ApptaScanner-1.6.17-candidate.1.exe
-python Tools/Diagnostics/check_standalone_release.py Endpoint-Validation-Tool-main/candidates/ApptaScanner-1.6.17-candidate.1.exe
+python apps/scanner/build.py --test
+python apps/scanner/build.py --output artifacts/scanner/candidates/ApptaScanner-1.6.17-candidate.1.exe
+python tools/diagnostics/check_standalone_release.py artifacts/scanner/candidates/ApptaScanner-1.6.17-candidate.1.exe
 ```
 
 La compilación y las pruebas no ejecutan el escaneo real ni cambian cuentas, cifrado o redes. La candidata no está firmada y aún requiere validación en laboratorio con las instalaciones corporativas y el proceso de autorización correspondiente.

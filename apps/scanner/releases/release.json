@@ -1,0 +1,10 @@
+{
+  "version": "1.6.16",
+  "baselineVersion": "1.6.16",
+  "file": "ApptaScanner.exe",
+  "name": "ApptaScanner-1.6.16-43fe8d72214f-Windows.exe",
+  "kind": "windows-exe",
+  "fileCount": 1,
+  "size": "6.4 MB",
+  "sha256": "43fe8d72214f2fb3846f164417cc1467b775dc2987c871d4acbd715505652dc3"
+}

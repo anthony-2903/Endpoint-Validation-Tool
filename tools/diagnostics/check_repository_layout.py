@@ -43,7 +43,7 @@ def main():
     require("System.Windows.Forms" not in models, "Domain data models should not import Windows Forms")
 
     release = read_json("apps/scanner/releases/release.json")
-    require(release["file"] == "ApptaScanner.exe", "Unexpected release filename")
+    require(re.fullmatch(r"ApptaScanner(?:-\d+\.\d+\.\d+-candidate\.[1-9]\d*)?\.exe", release["file"]) is not None, "Unexpected release filename")
     executable = (scanner / "releases" / release["file"]).read_bytes()
     digest = hashlib.sha256(executable).hexdigest()
     require(digest == release["sha256"], "Released executable differs from its declared hash")

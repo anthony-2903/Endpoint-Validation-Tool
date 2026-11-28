@@ -1,10 +1,12 @@
 {
-  "version": "1.6.16",
+  "version": "1.6.17-candidate.7",
   "baselineVersion": "1.6.16",
-  "file": "ApptaScanner.exe",
-  "name": "ApptaScanner-1.6.16-43fe8d72214f-Windows.exe",
+  "file": "ApptaScanner-1.6.17-candidate.7.exe",
+  "name": "ApptaScanner-1.6.17-candidate.7-ce7de8d1883d-Windows.exe",
   "kind": "windows-exe",
   "fileCount": 1,
   "size": "6.4 MB",
-  "sha256": "43fe8d72214f2fb3846f164417cc1467b775dc2987c871d4acbd715505652dc3"
+  "sha256": "ce7de8d1883d58474913af0e6974e1b5bcf06d555d593c7df2701a3fea55b3d1",
+  "channel": "candidate",
+  "signatureStatus": "NotSigned"
 }

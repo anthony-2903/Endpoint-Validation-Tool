@@ -1,4 +1,10 @@
-Appta Scanner v1.6.16
+Appta Scanner v1.6.17-candidate.7
+
+VERSION CANDIDATA DE PRUEBAS
+Esta candidata incluye control de sonido y volumen en tiempo real, evidencias
+completas, deteccion del binario de software y tiempos de espera acotados.
+Todavia no cuenta con firma corporativa ni constituye una certificacion de seguridad.
+La aplicacion es 1.6.17; la politica integrada (Baseline) conserva la version 1.6.16.
 
 REFUERZOS DE SEGURIDAD
 La conexión de autenticación utiliza TLS según la política de Windows, sin omitir

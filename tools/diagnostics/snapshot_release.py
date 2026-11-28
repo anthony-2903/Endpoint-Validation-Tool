@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -10,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def snapshot(repository=ROOT, destination=None):
     scanner = repository / "apps/scanner"
     manifest = json.loads((scanner / "releases/release.json").read_text(encoding="utf-8"))
-    if manifest["file"] != "ApptaScanner.exe":
+    if not re.fullmatch(r"ApptaScanner(?:-\d+\.\d+\.\d+-candidate\.[1-9]\d*)?\.exe", manifest["file"]):
         raise ValueError("Unexpected release filename")
     executable = scanner / "releases" / manifest["file"]
     baseline = scanner / "Baseline.json"
@@ -24,6 +25,9 @@ def snapshot(repository=ROOT, destination=None):
     files = {"ApptaScanner.exe": data, "Baseline.json": baseline.read_bytes(),
              "release.json": (scanner / "releases/release.json").read_bytes(),
              "README.txt": (scanner / "README.txt").read_bytes()}
+    if manifest["file"] != "ApptaScanner.exe":
+        # Bundles use one canonical filename so recovery is independent of source naming.
+        files["release.json"] = (json.dumps(dict(manifest, file="ApptaScanner.exe"), indent=2) + "\n").encode("utf-8")
     files["SHA256SUMS.json"] = json.dumps({name: hashlib.sha256(content).hexdigest() for name, content in files.items()}, indent=2).encode("utf-8")
     if folder.exists():
         for name, expected in files.items():

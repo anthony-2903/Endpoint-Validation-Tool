@@ -16,7 +16,9 @@ test("Windows download contains the official executable with the embedded baseli
   assert(Buffer.from(executable).includes(readFileSync(new URL(`../../scanner/Baseline.json`, import.meta.url))), "Executable and baseline must belong to the same release");
   assert.equal(release.fileCount, 1);
   assert.equal(createHash("sha256").update(executable).digest("hex"), release.sha256);
-  assert.deepEqual(executable, readFileSync(new URL(`../../scanner/releases/ApptaScanner.exe`, import.meta.url)));
+  const distribution = JSON.parse(readFileSync(new URL("../../scanner/releases/release.json", import.meta.url), "utf8"));
+  assert.equal(release.version, distribution.version);
+  assert.deepEqual(executable, readFileSync(new URL(`../../scanner/releases/${distribution.file}`, import.meta.url)));
   assert.equal(readFileSync(new URL(`public/downloads/${release.name}.sha256`, site), "utf8"), `${release.sha256}  ${release.name}\n`);
 });
 

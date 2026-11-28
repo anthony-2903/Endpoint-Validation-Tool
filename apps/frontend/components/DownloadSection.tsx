@@ -1,7 +1,7 @@
 import { FileText, PackageCheck } from "lucide-react";
 import ProtectedDownload from "./ProtectedDownload";
 
-type Release = { version: string; name: string; size: string; fileCount: number };
+type Release = { version: string; name: string; size: string; fileCount: number; channel?: string; signatureStatus?: string };
 
 export default function DownloadSection({ release }: { release: Release }) {
   return <div className="download-panel rounded-sm border border-line p-5 sm:p-10" data-reveal="zoom" data-ambient>
@@ -14,6 +14,7 @@ export default function DownloadSection({ release }: { release: Release }) {
       </div>
       <div className="download-package rounded-sm border border-navy/30 bg-panel/70 p-4 sm:p-5">
         <p className="text-sm font-semibold">Aplicación para Windows</p>
+        {release.channel === "candidate" && <p className="mt-2 text-xs leading-5 text-muted">Versión candidata de pruebas. Aún no cuenta con firma corporativa.</p>}
         <p className="mt-2 text-xs text-muted">Ejecutable · {release.size}</p>
         <ProtectedDownload name={release.name}/>
         <ProtectedDownload name={release.name} checksum/>
